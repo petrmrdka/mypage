@@ -1,0 +1,3586 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vojtěch Pavelka — Fullstack Developer & Athlete</title>
+    <meta name="description"
+        content="Portfolio of Vojtěch Pavelka — fullstack developer specialising in frontend, combining the discipline of sport with the logic of clean code." />
+
+    <!-- Fonts: Fraunces (variable serif) + Archivo (grotesk) + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,200..900,0..100;1,9..144,200..900,0..100&family=Archivo:wdth,wght@62.5..125,100..900&family=JetBrains+Mono:wght@300;400;600&display=swap"
+        rel="stylesheet" />
+
+    <!-- GSAP + ScrollTrigger + Three.js + Matter.js (CDN) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+
+    <style>
+        /* =====================================================================
+   DESIGN TOKENS — "Matcha Laboratory"
+   Deep olive/matcha canvas • brutalist orange highlight • bone white ink
+   ===================================================================== */
+        :root {
+            --bg: #2a2f1f;
+            /* deep matcha */
+            --bg-2: #1f2418;
+            /* forest shadow */
+            --ink: #efece2;
+            /* bone white */
+            --ink-mute: #b8b4a2;
+            --accent: #ff5a1f;
+            /* brutalist orange */
+            --accent-2: #d9ff3b;
+            /* radioactive lime */
+            --rule: #3d4430;
+            --noise-op: 0.06;
+
+            --f-display: "Fraunces", "Times New Roman", serif;
+            --f-body: "Archivo", system-ui, sans-serif;
+            --f-mono: "JetBrains Mono", ui-monospace, monospace;
+
+            --ease: cubic-bezier(.2, .8, .2, 1);
+            --ease-out: cubic-bezier(.16, 1, .3, 1);
+        }
+
+        /* =====================================================================
+   TYPOGRAPHY SAFETY NET — BALANCED EDITION
+   --------------------------------------------------------------------
+   ULTRA BREAKING FIX: only the compound word "ultra-marathon" stays
+   unbroken (via U+2011 in HTML). Major headings wrap naturally so they
+   stay centred & readable at every viewport.
+   DESCENDER SAFETY: per-element line-height handles clipping; we DO NOT
+   add padding-bottom to skew targets (it blocks the visible skew effect).
+   ===================================================================== */
+        /* Only protect single-word wrappers & inline spans that must not break */
+        .hero-title .word,
+        .disc-title .disc-word,
+        .marquee span,
+        .about-stats dd,
+        .play-grid .cell .title {
+            white-space: nowrap;
+        }
+
+        /* Major headings wrap naturally but never at hyphens */
+        .about-statement,
+        .play h2,
+        .contact h2,
+        .horiz-intro h2,
+        .disc-title,
+        .hero-title,
+        .xr-bright {
+            overflow-wrap: normal;
+            word-break: keep-all;
+            hyphens: none;
+            text-align: center;
+        }
+
+        /* Keep hero-title & about-statement left-aligned — they're editorial */
+        .hero-title {
+            text-align: left;
+        }
+
+        .about-statement {
+            text-align: left;
+        }
+
+        /* Descender safe zone ONLY on hero .line/.word wrappers (overflow:hidden
+           needs explicit room for tails). Other headings use line-height alone. */
+        .hero-title .line {
+            padding-bottom: 0.25em;
+            overflow: visible;
+        }
+
+        .hero-title .word {
+            display: inline-block;
+            overflow: hidden;
+            padding-bottom: 0.1em;
+        }
+
+        /* =====================================================================
+   SKEW TARGETS — no CSS transitions allowed (GSAP is the only driver)
+   ===================================================================== */
+        .about-statement,
+        .play h2,
+        .contact h2,
+        .horiz-intro h2,
+        .disc-title {
+            transition: none !important;
+            will-change: transform;
+        }
+
+        /* =====================================================================
+   UNIVERSAL DESCENDER SAFE ZONE
+   Every large Fraunces display heading gets a bottom padding so that
+   descender tails (j, g, p, y, f) live INSIDE the box and can never
+   be clipped by overflow:hidden wrappers or rounded-corner sections.
+   This is additive — individual selectors below may override line-height
+   but the padding-bottom stays.
+   ===================================================================== */
+        .hero-title,
+        .hero-title .line,
+        .hero-title .word,
+        .about-statement,
+        .play h2,
+        .contact h2,
+        .horiz-intro h2,
+        .disc-title,
+        .xr-bright,
+        .marquee,
+        .kinetic,
+        .play-grid .cell .title,
+        .about-quote {
+            /* Prevents clipped descender tails — universal rule */
+            padding-bottom: 0.25em;
+        }
+
+        /* =====================================================================
+   NOWRAP DISCIPLINE — only for inline word-wrappers.
+   Large headings wrap naturally so they stay readable at every size,
+   and the scroll-skew has room to render its vertical distortion.
+   ===================================================================== */
+        .hero-title .word,
+        .kinetic {
+            white-space: nowrap;
+            word-break: keep-all;
+            overflow-wrap: normal;
+            hyphens: none;
+        }
+
+        /* =====================================================================
+   TRIPLE-LAYER CURTAIN — z 999
+   Three full-screen overlays. Each has two halves that slide from the
+   center to the sides (left half → xPercent -100, right half → +100).
+   Stacking order of layers (top to bottom in the DOM = front to back):
+     curtain-1 = deep green  (front-most; leaves first)
+     curtain-2 = burnt orange
+     curtain-3 = final matcha bg (last to leave)
+   ===================================================================== */
+        .curtain {
+            position: fixed;
+            inset: 0;
+            z-index: 999;
+            pointer-events: none;
+        }
+
+        .curtain-layer {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+
+        .curtain-half {
+            /* Pixel-perfect 50vw — each side is exactly half the viewport.
+               Without this, flex:1 can produce sub-pixel rounding that
+               makes the 3 layers appear to have different "weights". */
+            flex: 0 0 50vw;
+            width: 50vw;
+            height: 100%;
+            will-change: transform;
+        }
+
+        /* Explicit stacking: curtain-1 is the front-most (leaves first, so user sees it first).
+   curtain-3 is the back-most (final color revealed as it leaves). */
+        .curtain-1 {
+            z-index: 3;
+        }
+
+        .curtain-2 {
+            z-index: 2;
+        }
+
+        .curtain-3 {
+            z-index: 1;
+        }
+
+        .curtain-1 .curtain-half {
+            background: var(--bg-2);
+        }
+
+        .curtain-2 .curtain-half {
+            background: var(--accent);
+        }
+
+        .curtain-3 .curtain-half {
+            background: var(--bg);
+        }
+
+        /* =====================================================================
+   HORIZONTAL SCROLL PANELS — WebGL shader hover
+   Each .visual holds a canvas that renders a distortion shader.
+   ===================================================================== */
+        .horiz-panel .visual {
+            cursor: none;
+        }
+
+        .horiz-panel .visual canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .horiz-panel .visual .v-label {
+            position: relative;
+            z-index: 2;
+            pointer-events: none;
+            font-family: var(--f-display);
+            font-style: italic;
+            font-weight: 300;
+            font-size: clamp(40px, 6vw, 96px);
+            color: var(--ink);
+            letter-spacing: -.02em;
+            mix-blend-mode: difference;
+        }
+
+        .horiz-panel .visual.alt .v-label {
+            color: var(--accent);
+        }
+
+        /* hide the old ::after label since we use .v-label now */
+        .horiz-panel .visual::after {
+            content: none;
+        }
+
+        /* =====================================================================
+   PHYSICS PLAYGROUND (About section add-on)
+   ===================================================================== */
+        .physics-stage {
+            position: relative;
+            margin-top: 14vh;
+            height: 62vh;
+            min-height: 480px;
+            border: 1px solid var(--rule);
+            background:
+                linear-gradient(color-mix(in srgb, var(--bg-2) 85%, #000 10%),
+                    color-mix(in srgb, var(--bg-2) 85%, #000 10%));
+            overflow: hidden;
+            cursor: none;
+            isolation: isolate;
+        }
+
+        /* subtle grid pattern on the stage floor */
+        .physics-stage::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(var(--rule) 1px, transparent 1px),
+                linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+            background-size: 40px 40px;
+            opacity: .18;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .physics-stage canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 1;
+        }
+
+        .physics-stage .ps-head {
+            position: absolute;
+            top: 1.2rem;
+            left: 1.4rem;
+            right: 1.4rem;
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: var(--ink-mute);
+            z-index: 999;
+            pointer-events: none;
+        }
+
+        .physics-stage .ps-head .ps-label span {
+            color: var(--accent);
+        }
+
+        .physics-stage .ps-reset {
+            position: absolute;
+            bottom: 1.2rem;
+            right: 1.4rem;
+            z-index: 999;
+            /* ABOVE physics canvas (z:10) */
+            pointer-events: auto;
+            /* guarantee clickability */
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: var(--ink);
+            background: var(--bg);
+            border: 1px solid var(--ink);
+            padding: .7rem 1.1rem;
+            cursor: none;
+            transition: background .3s var(--ease), color .3s var(--ease);
+            will-change: transform;
+        }
+
+        .physics-stage .ps-reset:hover {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+
+        .physics-stage .ps-hint {
+            position: absolute;
+            bottom: 1.4rem;
+            left: 1.4rem;
+            right: 9rem;
+            z-index: 999;
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: var(--ink-mute);
+            pointer-events: none;
+        }
+
+        .physics-stage .ps-hint em {
+            color: var(--accent);
+            font-style: normal;
+        }
+
+        /* =====================================================================
+   X-RAY / FLASHLIGHT SECTION — base-layer + mask-layer architecture
+   base-layer holds the secret vibrant content (always rendered).
+   mask-layer is a solid black overlay whose mask-image cuts a hole at
+   the cursor, revealing the base through it.
+   ===================================================================== */
+        .xray {
+            position: relative;
+            padding: 0;
+            background: #000;
+            overflow: hidden;
+            border-top: 1px solid #111;
+            border-bottom: 1px solid #111;
+            cursor: none;
+            isolation: isolate;
+            min-height: 90vh;
+
+            /* Premium card overlap — large rounded corners on ALL FOUR edges.
+               Negative top margin so this section appears to slide UP over
+               the one above it. Bottom margin so the rounded bottom corners
+               breathe against the page background instead of cutting off. */
+            border-top-left-radius: 60px;
+            border-top-right-radius: 60px;
+            border-bottom-left-radius: 60px;
+            border-bottom-right-radius: 60px;
+            margin-top: -60px;
+            margin-bottom: 60px;
+            /* breathing room below the card */
+            z-index: 5;
+            box-shadow:
+                0 -30px 60px rgba(0, 0, 0, 0.35),
+                /* soft lift at top */
+                0 30px 60px rgba(0, 0, 0, 0.35);
+            /* soft lift at bottom */
+        }
+
+        .xray ::selection {
+            background: #ff3bd9;
+            color: #000;
+        }
+
+        /* BASE LAYER — always visible content (the "secret") */
+        .xr-base {
+            position: relative;
+            z-index: 1;
+            padding: 22vh 2vw;
+            min-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 4vh;
+            background:
+                radial-gradient(1200px 600px at 20% 30%, rgba(255, 59, 217, 0.18), transparent 60%),
+                radial-gradient(900px 500px at 80% 70%, rgba(217, 255, 59, 0.12), transparent 60%),
+                #0a0a0a;
+            /* Inherit parent's rounded corners on ALL sides so the radial
+               gradient backgrounds follow every curve. */
+            border-top-left-radius: 60px;
+            border-top-right-radius: 60px;
+            border-bottom-left-radius: 60px;
+            border-bottom-right-radius: 60px;
+        }
+
+        .xr-base .xr-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 2rem;
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: #ff3bd9;
+        }
+
+        .xr-base .xr-head .x-mark {
+            color: #d9ff3b;
+        }
+
+        .xr-secret {
+            max-width: 100%;
+            width: 100%;
+        }
+
+        .xr-bright {
+            font-family: var(--f-display);
+            font-weight: 400;
+            font-variation-settings: "opsz" 144, "SOFT" 100, "wght" 500;
+            font-size: clamp(48px, 9vw, 180px);
+            /* was .95 — clipped descenders in "pasta", "fuelled", "apply".
+               Only typography change; masking/layout untouched. */
+            line-height: 1.1;
+            letter-spacing: -.035em;
+            color: transparent;
+            background: linear-gradient(100deg, #ff3bd9 0%, #ff5a1f 45%, #d9ff3b 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            padding-bottom: 0.15em;
+        }
+
+        .xr-bright em {
+            font-style: italic;
+        }
+
+        .xr-meta {
+            display: flex;
+            gap: 2.5rem;
+            flex-wrap: wrap;
+            margin-top: 2.5rem;
+            font-family: var(--f-mono);
+            font-size: 12px;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: #ff5a1f;
+        }
+
+        .xr-meta em {
+            color: #d9ff3b;
+            font-style: normal;
+        }
+
+        .xr-base .xr-foot {
+            display: flex;
+            justify-content: space-between;
+            gap: 2rem;
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: #ff3bd9;
+        }
+
+        .xr-base .xr-foot em {
+            color: #d9ff3b;
+            font-style: normal;
+        }
+
+        /* MASK LAYER — solid black with a circular hole at cursor.
+   Uses mask-image: radial-gradient — the BLACK section is visible,
+   the TRANSPARENT circle is the hole through which base shows. */
+        .xr-mask {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            background: #000;
+            pointer-events: none;
+            --x: 50%;
+            --y: 50%;
+            --r: 150px;
+
+            /* mask-image: where mask is opaque (black/#000), the layer SHOWS.
+     We want the layer to show EVERYWHERE EXCEPT a circle at cursor,
+     so the circle must be TRANSPARENT in the mask. */
+            -webkit-mask-image: radial-gradient(circle var(--r) at var(--x) var(--y),
+                    transparent 0%,
+                    transparent 70%,
+                    #000 100%);
+            mask-image: radial-gradient(circle var(--r) at var(--x) var(--y),
+                    transparent 0%,
+                    transparent 70%,
+                    #000 100%);
+            will-change: mask-image, -webkit-mask-image;
+        }
+
+        /* flashlight ring visual sits on top of the mask */
+        .xr-ring {
+            position: absolute;
+            z-index: 3;
+            width: 0;
+            height: 0;
+            border: 1px solid rgba(255, 255, 255, .22);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity .3s var(--ease);
+            will-change: transform, width, height, opacity;
+        }
+
+        /* HACKER MODE — toggled via the easter-egg key  (press the "H" console in the hero) */
+        html[data-mode="hacker"] {
+            --bg: #050806;
+            --bg-2: #000;
+            --ink: #b6ff5c;
+            --ink-mute: #4d8a2a;
+            --accent: #ff2bd1;
+            --accent-2: #00ffd1;
+            --rule: #153a07;
+            --f-display: "JetBrains Mono", monospace;
+            --f-body: "JetBrains Mono", monospace;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* =====================================================================
+   Z-INDEX HIERARCHY (single source of truth)
+   preloader ..... 9999  (top, covers everything during load)
+   curtain ....... 999   (colored strips, page transition)
+   cursor ........ 1000  (above most, below preloader)
+   nav ........... 60
+   hero/content .. 2
+   bg canvas ..... 0
+   ===================================================================== */
+
+        html,
+        body {
+            background: var(--bg);
+            color: var(--ink);
+        }
+
+        body {
+            font-family: var(--f-body);
+            font-weight: 400;
+            font-size: clamp(15px, 1.05vw, 17px);
+            line-height: 1.45;
+            overflow-x: hidden;
+            cursor: none;
+            -webkit-font-smoothing: antialiased;
+            transition: background .45s var(--ease), color .45s var(--ease);
+        }
+
+        /* noise texture overlay (pure CSS via SVG data-uri) */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 998;
+            opacity: var(--noise-op);
+            mix-blend-mode: overlay;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+        }
+
+        ::selection {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        /* =============================  CUSTOM CURSOR  ===================================== */
+        .cursor {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--accent);
+            pointer-events: none;
+            z-index: 1000;
+            mix-blend-mode: difference;
+            transform: translate(-50%, -50%);
+            transition: width .25s var(--ease), height .25s var(--ease), background .3s var(--ease);
+            will-change: transform, width, height;
+        }
+
+        .cursor.is-hover {
+            width: 62px;
+            height: 62px;
+            background: var(--accent-2);
+        }
+
+        .cursor.is-down {
+            transform: translate(-50%, -50%) scale(.6);
+        }
+
+        .cursor-ring {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1px solid var(--ink);
+            pointer-events: none;
+            z-index: 1000;
+            transform: translate(-50%, -50%);
+            transition: opacity .3s var(--ease), border-color .3s var(--ease);
+            mix-blend-mode: difference;
+            will-change: transform;
+        }
+
+        /* =============================  PRELOADER (z 9999 — topmost) ======================== */
+        #preloader {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            pointer-events: none;
+        }
+
+        /* dvě poloviny co se rozjedou do stran */
+        .pre-half {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 50vw;
+            background: var(--bg);
+            z-index: 1;
+            pointer-events: auto;
+            will-change: transform;
+        }
+
+        .pre-left {
+            left: 0;
+        }
+
+        .pre-right {
+            right: 0;
+        }
+
+        /* obsah preloaderu nad půlkami */
+        .pre-content {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            display: grid;
+            grid-template-rows: 1fr auto;
+            padding: 2vw;
+            overflow: hidden;
+            pointer-events: auto;
+            will-change: transform, opacity;
+        }
+
+        .pre-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .15em;
+            text-transform: uppercase;
+            color: var(--ink-mute);
+        }
+
+        .pre-count {
+            align-self: end;
+            font-family: var(--f-display);
+            font-weight: 300;
+            font-variation-settings: "opsz" 144, "SOFT" 0;
+            font-size: clamp(140px, 32vw, 520px);
+            line-height: .82;
+            letter-spacing: -.04em;
+            color: var(--ink);
+            display: flex;
+            align-items: baseline;
+            gap: .05em;
+            transform-origin: left bottom;
+        }
+
+        .pre-count em {
+            font-style: italic;
+            color: var(--accent);
+            font-variation-settings: "opsz" 144, "SOFT" 100;
+        }
+
+        .pre-count sup {
+            font-family: var(--f-mono);
+            font-size: .12em;
+            letter-spacing: .1em;
+            color: var(--ink-mute);
+            vertical-align: super;
+            margin-left: .25em;
+        }
+
+        .pre-bar {
+            position: absolute;
+            left: 2vw;
+            right: 2vw;
+            top: 40%;
+            height: 1px;
+            background: var(--rule);
+        }
+
+        .pre-bar::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: -1px;
+            height: 3px;
+            width: 0%;
+            background: var(--accent);
+        }
+
+        /* =============================  BACKGROUND CANVAS  ================================== */
+        #bg-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            /* Middle-ground: subtle but present — visible atmosphere, not noise */
+            opacity: 0.2;
+        }
+
+        /* wrap content above the canvas */
+        main,
+        header,
+        footer {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* =============================  NAV  ================================================ */
+        .nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 50;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            padding: 1.25rem 2vw;
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            mix-blend-mode: difference;
+            color: var(--ink);
+        }
+
+        .nav .nav-mark {
+            font-family: var(--f-display);
+            font-style: italic;
+            font-weight: 500;
+            font-size: 22px;
+            letter-spacing: -.01em;
+            text-transform: none;
+        }
+
+        .nav ul {
+            list-style: none;
+            display: flex;
+            gap: 2.25rem;
+            justify-content: center;
+        }
+
+        .nav ul a {
+            position: relative;
+        }
+
+        .nav ul a::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 100%;
+            bottom: -6px;
+            height: 1px;
+            background: currentColor;
+            transition: right .5s var(--ease);
+        }
+
+        .nav ul a:hover::after {
+            right: 0;
+        }
+
+        .nav .nav-time {
+            text-align: right;
+        }
+
+        /* =============================  HERO  =============================================== */
+        .hero {
+            min-height: 100vh;
+            padding: 14vh 2vw 4vw;
+            display: grid;
+            grid-template-rows: 1fr auto;
+            gap: 4vh;
+            position: relative;
+        }
+
+        .hero-tag {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: var(--ink-mute);
+        }
+
+        .hero-tag .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 0 0 var(--accent);
+            animation: pulse 2.4s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(255, 90, 31, .55);
+            }
+
+            70% {
+                box-shadow: 0 0 0 12px rgba(255, 90, 31, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 90, 31, 0);
+            }
+        }
+
+        /* ============================================================
+           HERO TITLE — Senior-dev production-grade typography
+           Fluid scaling via clamp() ensures long words like "Vojtěch"
+           and "athlete" never break. `white-space: nowrap` forbids
+           mid-word wrapping. padding-bottom on wrappers creates a
+           "safe zone" for descender tails inside overflow:hidden.
+           ============================================================ */
+        .hero-title {
+            font-family: var(--f-display);
+            font-weight: 300;
+            font-variation-settings: "opsz" 144, "SOFT" 20;
+            /* Fluid clamp: min 44px (mobile) → max 240px (4k).
+               8vw midpoint guarantees long Czech words fit on every width. */
+            font-size: clamp(44px, 11vw, 240px);
+            line-height: 1.05;
+            letter-spacing: -.045em;
+            color: var(--ink);
+        }
+
+        .hero-title .it {
+            font-style: italic;
+            color: var(--accent);
+            font-weight: 400;
+            font-variation-settings: "opsz" 144, "SOFT" 80;
+        }
+
+        .hero-title .outline {
+            -webkit-text-stroke: 1.5px var(--ink);
+            color: transparent;
+        }
+
+        .hero-title .line {
+            display: block;
+            overflow: hidden;
+            /* 0.25em safe zone — descender tails (j, g, p, y, f) live here */
+            padding-bottom: 0.25em;
+            /* Forbid the line itself from wrapping */
+            white-space: nowrap;
+        }
+
+        .hero-title .word {
+            display: inline-block;
+            /* Same safe zone on the word — required because individual
+               chars get their own transforms during stagger reveal */
+            padding-bottom: 0.15em;
+            /* ABSOLUTE nowrap guarantee — word stays as one unit */
+            white-space: nowrap;
+        }
+
+        .hero-title .char {
+            display: inline-block;
+            will-change: transform;
+        }
+
+        /* Explicit mobile scale-down guard for the narrowest viewports */
+        @media (max-width: 480px) {
+            .hero-title {
+                font-size: clamp(36px, 13vw, 64px);
+            }
+        }
+
+        .hero-meta {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr 1fr;
+            gap: 3vw;
+            align-items: end;
+            padding-top: 2vh;
+            border-top: 1px solid var(--rule);
+        }
+
+        .hero-meta p {
+            max-width: 38ch;
+            color: var(--ink);
+        }
+
+        .hero-meta .label {
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: var(--ink-mute);
+            margin-bottom: .6rem;
+            display: block;
+        }
+
+        .hero-meta .console {
+            cursor: none;
+            font-family: var(--f-mono);
+            font-size: 12px;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            border: 1px solid var(--ink);
+            padding: .9rem 1.2rem;
+            display: inline-flex;
+            align-items: center;
+            gap: .75rem;
+            background: transparent;
+            color: var(--ink);
+            transition: background .3s var(--ease), color .3s var(--ease);
+        }
+
+        .hero-meta .console:hover {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+
+        .hero-meta .console::before {
+            content: "▸";
+            color: var(--accent);
+        }
+
+        /* marquee */
+        .marquee {
+            border-top: 1px solid var(--rule);
+            border-bottom: 1px solid var(--rule);
+            overflow: hidden;
+            white-space: nowrap;
+            font-family: var(--f-display);
+            font-style: italic;
+            font-weight: 300;
+            font-size: clamp(28px, 5vw, 72px);
+            /* Raised line-height + generous vertical padding so italic
+               descenders (g, p, y) and ascenders don't clip inside the
+               overflow:hidden horizontal ticker. */
+            line-height: 1.3;
+            padding: 0.5em 0 0.55em;
+            color: var(--ink);
+        }
+
+        .marquee span {
+            display: inline-block;
+            padding-right: 1.2em;
+        }
+
+        .marquee span em {
+            color: var(--accent);
+            font-style: italic;
+        }
+
+        /* =============================  ABOUT / PRACTICE  =================================== */
+        .about {
+            padding: 18vh 2vw 14vh;
+            position: relative;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        /* horní editorial lišta */
+        .about-head {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 2rem;
+            align-items: center;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--rule);
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: var(--ink-mute);
+        }
+
+        .about-head .about-index {
+            color: var(--accent);
+        }
+
+        /* hlavní statement */
+        .about-statement {
+            grid-column: 1 / -1;
+            margin: 12vh 0 14vh;
+            max-width: 18ch;
+            font-family: var(--f-display);
+            font-weight: 300;
+            font-variation-settings: "opsz" 144, "SOFT" 40;
+            font-size: clamp(44px, 7vw, 132px);
+            /* was .95 — descenders on "developer", "shipping" were clipping.
+               1.1 gives enough vertical room with the editorial feel intact. */
+            line-height: 1.1;
+            letter-spacing: -.03em;
+            /* buffer for skewY scroll-velocity deformation */
+            padding: 0.1em 0.1em 0.2em;
+        }
+
+        .about-statement em {
+            font-style: italic;
+            color: var(--accent);
+        }
+
+        .about-statement .thin {
+            font-weight: 200;
+            color: var(--ink-mute);
+        }
+
+        /* disciplíny — editorial index */
+        .disciplines {
+            list-style: none;
+            border-top: 1px solid var(--rule);
+        }
+
+        .disc {
+            position: relative;
+            display: grid;
+            grid-template-columns: 80px minmax(0, 1fr) minmax(0, 1.2fr) 40px;
+            gap: 3vw;
+            align-items: center;
+            padding: 2.4rem 1rem;
+            border-bottom: 1px solid var(--rule);
+            cursor: none;
+            transition: padding .6s var(--ease), background .4s var(--ease);
+            overflow: hidden;
+            will-change: padding;
+        }
+
+        /* krvavý pruh co najede zprava na hover */
+        .disc::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: var(--accent);
+            transform: translateX(-101%);
+            transition: transform .7s var(--ease-out);
+            z-index: 0;
+        }
+
+        .disc>* {
+            position: relative;
+            z-index: 1;
+            transition: color .4s var(--ease);
+        }
+
+        .disc:hover {
+            padding: 3.2rem 1rem;
+        }
+
+        .disc:hover::before {
+            transform: translateX(0);
+        }
+
+        .disc:hover,
+        .disc:hover .disc-num,
+        .disc:hover .disc-tags span,
+        .disc:hover .disc-desc {
+            color: #fff;
+        }
+
+        .disc:hover .disc-tags span {
+            border-color: rgba(255, 255, 255, .5);
+        }
+
+        .disc:hover .disc-arrow {
+            transform: rotate(45deg) scale(1.2);
+            color: #fff;
+        }
+
+        .disc-num {
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .25em;
+            color: var(--ink-mute);
+            align-self: start;
+            padding-top: .75rem;
+        }
+
+        .disc-title {
+            font-family: var(--f-display);
+            font-weight: 300;
+            font-variation-settings: "opsz" 144, "SOFT" 20;
+            font-size: clamp(32px, 4.8vw, 76px);
+            /* was 1 — "development", "apps", "design", "consistency"
+               all have descenders that were clipped. */
+            line-height: 1.15;
+            letter-spacing: -.025em;
+            color: var(--ink);
+            padding: 0.05em 0.1em 0.15em;
+        }
+
+        .disc-word {
+            display: inline-block;
+        }
+
+        .disc-word.it {
+            font-style: italic;
+            font-weight: 400;
+        }
+
+        .disc-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .5rem;
+            align-self: center;
+        }
+
+        .disc-tags span {
+            font-family: var(--f-mono);
+            font-size: 10px;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: var(--ink-mute);
+            padding: .45rem .9rem;
+            border: 1px solid var(--rule);
+            border-radius: 999px;
+            white-space: nowrap;
+            transition: border-color .4s var(--ease);
+        }
+
+        /* popis se otevírá na hover (grid row trick) */
+        .disc-desc {
+            grid-column: 2 / 4;
+            grid-row: 2;
+            max-width: 52ch;
+            color: var(--ink-mute);
+            font-size: .98rem;
+            line-height: 1.55;
+            max-height: 0;
+            opacity: 0;
+            margin-top: 0;
+            overflow: hidden;
+            transition: max-height .6s var(--ease), opacity .4s var(--ease), margin-top .6s var(--ease);
+        }
+
+        .disc:hover .disc-desc {
+            max-height: 120px;
+            opacity: 1;
+            margin-top: 1.5rem;
+        }
+
+        .disc-arrow {
+            font-family: var(--f-display);
+            font-size: 2rem;
+            color: var(--ink-mute);
+            justify-self: end;
+            transition: transform .5s var(--ease-out), color .4s var(--ease);
+            align-self: center;
+        }
+
+        /* spodní editorial footer */
+        .about-footer {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 4vw;
+            align-items: end;
+            margin-top: 10vh;
+            padding-top: 4vh;
+            border-top: 1px solid var(--rule);
+        }
+
+        .about-quote {
+            font-family: var(--f-display);
+            font-style: italic;
+            font-weight: 300;
+            font-size: clamp(24px, 2.6vw, 40px);
+            line-height: 1.3;
+            color: var(--ink-mute);
+            max-width: 22ch;
+        }
+
+        .about-quote em {
+            color: var(--accent);
+            font-style: italic;
+        }
+
+        .about-stats {
+            display: grid;
+            grid-auto-flow: column;
+            gap: 3.5rem;
+        }
+
+        .about-stats div {
+            text-align: right;
+        }
+
+        .about-stats dt {
+            font-family: var(--f-mono);
+            font-size: 10px;
+            letter-spacing: .25em;
+            text-transform: uppercase;
+            color: var(--ink-mute);
+            margin-bottom: .3rem;
+        }
+
+        .about-stats dd {
+            font-family: var(--f-display);
+            font-style: italic;
+            font-weight: 400;
+            font-size: clamp(36px, 4vw, 64px);
+            line-height: 1;
+            color: var(--ink);
+            letter-spacing: -.02em;
+        }
+
+        /* =============================  HORIZONTAL SCROLL  ================================= */
+        .horiz {
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .horiz-track {
+            height: 100%;
+            display: flex;
+            will-change: transform;
+        }
+
+        .horiz-intro {
+            flex: 0 0 70vw;
+            padding: 10vh 6vw;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            border-right: 1px solid var(--rule);
+        }
+
+        .horiz-intro .eyebrow {
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 1.5rem;
+        }
+
+        .horiz-intro h2 {
+            font-family: var(--f-display);
+            font-weight: 300;
+            font-size: clamp(48px, 8vw, 140px);
+            /* was .92 — "fullstack", "practice" descenders clipped */
+            line-height: 1.08;
+            letter-spacing: -.03em;
+            padding: 0.05em 0.1em 0.2em;
+        }
+
+        .horiz-intro h2 em {
+            font-style: italic;
+            color: var(--accent);
+        }
+
+        .horiz-panel {
+            flex: 0 0 65vw;
+            padding: 12vh 5vw 8vh;
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            gap: 3vh;
+            border-right: 1px solid var(--rule);
+            position: relative;
+        }
+
+        .horiz-panel .idx {
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .2em;
+            color: var(--ink-mute);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .horiz-panel .visual {
+            position: relative;
+            background: var(--bg-2);
+            border: 1px solid var(--rule);
+            overflow: hidden;
+            min-height: 50vh;
+            display: grid;
+            place-items: center;
+        }
+
+        .horiz-panel .visual::after {
+            content: attr(data-label);
+            font-family: var(--f-display);
+            font-style: italic;
+            font-weight: 300;
+            font-size: clamp(40px, 6vw, 96px);
+            color: var(--ink);
+            letter-spacing: -.02em;
+            opacity: .9;
+        }
+
+        .horiz-panel .visual.alt::after {
+            color: var(--accent);
+        }
+
+        .horiz-panel h3 {
+            font-family: var(--f-display);
+            font-style: italic;
+            font-weight: 400;
+            font-size: clamp(28px, 3.2vw, 52px);
+            letter-spacing: -.02em;
+        }
+
+        .horiz-panel .meta {
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .15em;
+            text-transform: uppercase;
+            color: var(--ink-mute);
+        }
+
+        /* sticky pin container height is handled by JS */
+
+        /* =============================  PLAY / EXPERIENCE  ================================= */
+        .play {
+            padding: 20vh 2vw 30vh;
+            position: relative;
+        }
+
+        .play .head {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: end;
+            gap: 2vw;
+            border-bottom: 1px solid var(--rule);
+            padding-bottom: 3vh;
+        }
+
+        .play h2 {
+            font-family: var(--f-display);
+            font-weight: 300;
+            font-size: clamp(48px, 9vw, 180px);
+            /* was .88 — clipped "play" descender. Raised + skew buffer. */
+            line-height: 1.05;
+            letter-spacing: -.035em;
+            padding: 0.1em 0.1em 0.2em;
+        }
+
+        .play h2 em {
+            font-style: italic;
+            color: var(--accent);
+        }
+
+        .play .head p {
+            max-width: 30ch;
+            color: var(--ink-mute);
+            font-family: var(--f-mono);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .15em;
+        }
+
+        .kinetic {
+            margin-top: 6vh;
+            font-family: var(--f-display);
+            /* Conservative fluid scale — guarantees "PASTA & MILES" always
+               fits centered within viewport with breathing room on both sides. */
+            font-size: clamp(3rem, 10vw, 8rem);
+            line-height: 1.15;
+            letter-spacing: -.045em;
+            font-weight: 300;
+            text-align: center;
+            user-select: none;
+            padding: 0.2em 2vw 0.3em;
+            /* side-padding = guaranteed safe zone */
+            white-space: nowrap;
+            /* Guard against warp overflow at the smallest sizes */
+            overflow: hidden;
+            width: 100%;
+        }
+
+        .kinetic .k-char {
+            display: inline-block;
+            transition: transform .6s var(--ease), color .4s var(--ease), font-variation-settings .6s var(--ease);
+            font-variation-settings: "opsz" 144, "SOFT" 0;
+            will-change: transform, font-variation-settings;
+        }
+
+        .kinetic .k-char.warp {
+            color: var(--accent);
+            font-variation-settings: "opsz" 144, "SOFT" 100, "wght" 900;
+            font-style: italic;
+        }
+
+        .play-grid {
+            margin-top: 10vh;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1px;
+            background: var(--rule);
+            border: 1px solid var(--rule);
+        }
+
+        .play-grid .cell {
+            background: var(--bg);
+            padding: 2.2rem 1.6rem;
+            min-height: 240px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+            transition: background .4s var(--ease), color .4s var(--ease);
+        }
+
+        .play-grid .cell:hover {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .play-grid .cell:hover .num {
+            color: #fff;
+        }
+
+        .play-grid .cell .num {
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .2em;
+            color: var(--ink-mute);
+        }
+
+        .play-grid .cell .title {
+            font-family: var(--f-display);
+            font-weight: 400;
+            font-size: 1.9rem;
+            letter-spacing: -.01em;
+            /* was 1.05 — italic descenders in "Typographic", "playground" clipped */
+            line-height: 1.2;
+            padding-bottom: 0.1em;
+        }
+
+        .play-grid .cell .title em {
+            font-style: italic;
+        }
+
+        /* =============================  CONTACT / FOOTER  ================================== */
+        .contact {
+            padding: 18vh 2vw 6vh;
+            border-top: 1px solid var(--rule);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .contact .eyebrow {
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: var(--ink-mute);
+        }
+
+        .contact h2 {
+            font-family: var(--f-display);
+            font-weight: 300;
+            font-variation-settings: "opsz" 144, "SOFT" 40;
+            font-size: clamp(80px, 20vw, 420px);
+            /* was .82 — catastrophic clipping on "fast" descender.
+               1.02 saves every tail. */
+            line-height: 1.02;
+            letter-spacing: -.05em;
+            margin-top: 2vh;
+            padding: 0.05em 0.1em 0.2em;
+        }
+
+        .contact h2 em {
+            font-style: italic;
+            color: var(--accent);
+            font-variation-settings: "opsz" 144, "SOFT" 100;
+        }
+
+        .contact-row {
+            margin-top: 8vh;
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 2vw;
+            align-items: end;
+        }
+
+        .contact-row .left {
+            grid-column: 1 / span 6;
+            font-family: var(--f-display);
+            font-style: italic;
+            font-weight: 300;
+            font-size: clamp(22px, 2.2vw, 34px);
+            line-height: 1.3;
+            max-width: 24ch;
+            color: var(--ink);
+        }
+
+        .contact-row .left em {
+            color: var(--accent);
+        }
+
+        .contact-row .right {
+            grid-column: 8 / span 5;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            font-family: var(--f-mono);
+            font-size: 12px;
+            letter-spacing: .15em;
+            text-transform: uppercase;
+            color: var(--ink-mute);
+        }
+
+        .contact-row .right a {
+            color: var(--ink);
+            border-bottom: 1px solid var(--rule);
+            padding-bottom: .4rem;
+        }
+
+        .contact-row .right a:hover {
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        /* runaway button */
+        .runaway-wrap {
+            margin-top: 10vh;
+            position: relative;
+            height: 220px;
+            border: 1px dashed var(--rule);
+            display: grid;
+            place-items: center;
+        }
+
+        .runaway-wrap .hint {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: var(--ink-mute);
+        }
+
+        .runaway-wrap .caught {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: var(--accent);
+            opacity: 0;
+            transition: opacity .3s var(--ease);
+        }
+
+        .runaway-wrap.caught .caught {
+            opacity: 1;
+        }
+
+        #runaway-btn {
+            position: absolute;
+            font-family: var(--f-display);
+            font-style: italic;
+            font-weight: 500;
+            font-size: clamp(40px, 6vw, 84px);
+            color: var(--ink);
+            background: transparent;
+            border: none;
+            padding: .3em .5em;
+            cursor: none;
+            letter-spacing: -.02em;
+            transition: color .2s var(--ease), transform .35s cubic-bezier(.25, .8, .25, 1);
+            white-space: nowrap;
+            will-change: transform;
+        }
+
+        #runaway-btn:hover {
+            color: var(--accent);
+        }
+
+        .foot-bottom {
+            margin-top: 6vh;
+            padding-top: 2rem;
+            border-top: 1px solid var(--rule);
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--f-mono);
+            font-size: 11px;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: var(--ink-mute);
+        }
+
+        /* reveal primitives */
+        .reveal-char {
+            display: inline-block;
+            transform: translateY(110%);
+        }
+
+        .reveal-up {
+            opacity: 0;
+            transform: translateY(40px);
+        }
+
+        /* =============================  RESPONSIVE  ======================================== */
+        @media (max-width: 900px) {
+            body {
+                cursor: auto;
+            }
+
+            .cursor,
+            .cursor-ring {
+                display: none;
+            }
+
+            .nav ul {
+                display: none;
+            }
+
+            .hero-meta {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+
+            .about-head {
+                grid-template-columns: auto auto;
+            }
+
+            .about-head .about-label {
+                display: none;
+            }
+
+            .about-statement {
+                max-width: none;
+            }
+
+            .disc {
+                grid-template-columns: 40px 1fr 32px;
+                gap: 1rem;
+            }
+
+            .disc-tags {
+                grid-column: 2 / 4;
+                margin-top: .8rem;
+            }
+
+            .disc-desc {
+                grid-column: 2 / 4;
+            }
+
+            .about-footer {
+                grid-template-columns: 1fr;
+                gap: 3rem;
+            }
+
+            .about-stats {
+                grid-auto-flow: row;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 1rem;
+            }
+
+            .about-stats div {
+                text-align: left;
+            }
+
+            .play-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .horiz-intro,
+            .horiz-panel {
+                flex-basis: 90vw;
+            }
+
+            .contact-row .left,
+            .contact-row .right {
+                grid-column: 1 / -1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ======================  TRIPLE-LAYER CURTAIN  ======================== -->
+    <!-- Three full-screen overlays that split from center to sides in stagger. -->
+    <div class="curtain" id="curtain" aria-hidden="true">
+        <div class="curtain-layer curtain-1">
+            <div class="curtain-half left"></div>
+            <div class="curtain-half right"></div>
+        </div>
+        <div class="curtain-layer curtain-2">
+            <div class="curtain-half left"></div>
+            <div class="curtain-half right"></div>
+        </div>
+        <div class="curtain-layer curtain-3">
+            <div class="curtain-half left"></div>
+            <div class="curtain-half right"></div>
+        </div>
+    </div>
+
+    <!-- ======================  PRELOADER  =================================== -->
+    <div id="preloader" aria-hidden="true">
+        <div class="pre-half pre-left"></div>
+        <div class="pre-half pre-right"></div>
+        <div class="pre-content">
+            <div class="pre-top">
+                <span>// Initialising &nbsp; [ assets • shaders • typography ]</span>
+                <span id="pre-pct">00%</span>
+            </div>
+            <div class="pre-bar"><i></i></div>
+            <div class="pre-count" aria-hidden="true">
+                <span id="pre-num">0</span><em>.</em><sup>/100</sup>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================  CUSTOM CURSOR  =============================== -->
+    <div class="cursor" id="cursor"></div>
+    <div class="cursor-ring" id="cursor-ring"></div>
+
+    <!-- ======================  THREE.JS BG  ================================= -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- ======================  NAV  ========================================= -->
+    <header class="nav">
+        <div class="nav-mark">V<em style="font-style:italic;">p</em>.</div>
+        <ul>
+            <li><a href="#work" data-magnetic>Work</a></li>
+            <li><a href="#about" data-magnetic>About</a></li>
+            <li><a href="#play" data-magnetic>Play</a></li>
+            <li><a href="#contact" data-magnetic>Contact</a></li>
+        </ul>
+        <div class="nav-time"><span id="clock">--:--:--</span> · Ostrava, CZ</div>
+    </header>
+
+    <!-- ======================  HERO  ======================================== -->
+    <main>
+        <section class="hero" id="top">
+            <div class="hero-tag">
+                <span class="dot"></span>
+                <span>Portfolio / 2026 / Edition 07</span>
+                <span style="flex:1;border-top:1px solid var(--rule);"></span>
+                <span>Available for select commissions</span>
+            </div>
+
+            <h1 class="hero-title" id="hero-title">
+                <span class="line"><span class="word">Vojtěch</span></span>
+                <span class="line"><span class="word it">Pavelka,</span></span>
+                <span class="line"><span class="word outline">fullstack</span> <span class="word">&amp;</span></span>
+                <span class="line"><span class="word">athlete</span></span>
+            </h1>
+
+            <div class="hero-meta">
+                <div>
+                    <span class="label">01 — Dossier</span>
+                    <p>
+                        A fullstack developer with an ultra&#8209;marathon mindset. I don't just build
+                        websites — I endure the complexity until it's perfect. Whether it's a
+                        100&nbsp;km trail or a complex React architecture, I play the long game.
+                    </p>
+                </div>
+                <div>
+                    <span class="label">02 — Status</span>
+                    <p>Open for collaboration · Fuelled by pasta &amp; endurance · Remote and on-site.</p>
+                </div>
+                <div>
+                    <span class="label">03 — Access</span>
+                    <a href="#contact" class="console" data-magnetic>Initiate contact</a>
+                    <button class="console" id="hacker-trigger" data-magnetic
+                        style="margin-top:.8rem;">Toggle_terminal</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- marquee divider -->
+        <div class="marquee" aria-hidden="true">
+            <div id="marquee-track" style="display:inline-block;">
+                <span>Fullstack development <em>✦</em> frontend craft <em>✦</em> mobile apps <em>✦</em> UI / UX
+                    <em>✦</em></span>
+                <span>Fullstack development <em>✦</em> frontend craft <em>✦</em> mobile apps <em>✦</em> UI / UX
+                    <em>✦</em></span>
+                <span>Fullstack development <em>✦</em> frontend craft <em>✦</em> mobile apps <em>✦</em> UI / UX
+                    <em>✦</em></span>
+            </div>
+        </div>
+
+        <!-- ======================  ABOUT / PRACTICE  ============================ -->
+        <section class="about" id="about">
+
+            <!-- horní lišta sekce -->
+            <div class="about-head">
+                <span class="about-index">§ 01</span>
+                <span class="about-label">Practice / What I build</span>
+                <span class="about-year">Code · Craft · Cadence</span>
+            </div>
+
+            <!-- hlavní statement -->
+            <h2 class="about-statement reveal-h2">
+                A fullstack <em>developer</em> with an <span class="thin">ultra&#8209;marathon mindset —</span>
+                shipping products that are <em>fast</em>, honest, and built for the long game.
+            </h2>
+
+            <!-- disciplíny jako editorial index (hover = otevírá detail) -->
+            <ol class="disciplines">
+                <li class="disc" data-magnetic>
+                    <span class="disc-num">01</span>
+                    <h3 class="disc-title"><span class="disc-word">Web</span> <span
+                            class="disc-word it">development</span></h3>
+                    <div class="disc-tags">
+                        <span>React</span><span>Node.js</span><span>SQL</span>
+                    </div>
+                    <p class="disc-desc">
+                        Fullstack web applications built end-to-end — from database schema to the last
+                        pixel of the interface. Performance and DX are non-negotiable.
+                    </p>
+                    <span class="disc-arrow">↗</span>
+                </li>
+
+                <li class="disc" data-magnetic>
+                    <span class="disc-num">02</span>
+                    <h3 class="disc-title"><span class="disc-word it">Mobile</span> <span class="disc-word">apps</span>
+                    </h3>
+                    <div class="disc-tags">
+                        <span>iOS</span><span>Android</span><span>React Native</span>
+                    </div>
+                    <p class="disc-desc">
+                        Cross-platform mobile applications that feel native — crafted for the small screen
+                        with the same obsessive detail as the web.
+                    </p>
+                    <span class="disc-arrow">↗</span>
+                </li>
+
+                <li class="disc" data-magnetic>
+                    <span class="disc-num">03</span>
+                    <h3 class="disc-title"><span class="disc-word">UI</span> <span class="disc-word it">/ UX
+                            design</span></h3>
+                    <div class="disc-tags">
+                        <span>Figma</span><span>Prototyping</span><span>Motion</span>
+                    </div>
+                    <p class="disc-desc">
+                        Interfaces that respect the user's time. I design what I build, and build what I
+                        design — no handoff friction, no compromise on detail.
+                    </p>
+                    <span class="disc-arrow">↗</span>
+                </li>
+
+                <li class="disc" data-magnetic>
+                    <span class="disc-num">04</span>
+                    <h3 class="disc-title"><span class="disc-word it">Endurance</span> <span class="disc-word">&amp;
+                            consistency</span></h3>
+                    <div class="disc-tags">
+                        <span>100 km runs</span><span>Long game</span><span>No-quit</span>
+                    </div>
+                    <p class="disc-desc">
+                        Ultra&#8209;marathons taught me how to show up on the hard days. I bring the same
+                        relentless rhythm to code reviews, deadlines, and the boring parts nobody
+                        wants to do.
+                    </p>
+                    <span class="disc-arrow">↗</span>
+                </li>
+            </ol>
+
+            <!-- spodní editorial quote + stats -->
+            <div class="about-footer">
+                <blockquote class="about-quote">
+                    <em>Pasta</em>, <em>kilometres</em>,<br />
+                    and <em>shipping</em>.
+                </blockquote>
+                <dl class="about-stats">
+                    <div>
+                        <dt>Projects</dt>
+                        <dd>04</dd>
+                    </div>
+                    <div>
+                        <dt>KM / week</dt>
+                        <dd>120+</dd>
+                    </div>
+                    <div>
+                        <dt>Pasta bowls</dt>
+                        <dd>∞</dd>
+                    </div>
+                    <div>
+                        <dt>Focus</dt>
+                        <dd>100%</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <!-- PHYSICS PLAYGROUND — skills as fallable blocks -->
+            <div class="physics-stage" id="physics-stage">
+                <div class="ps-head">
+                    <span class="ps-label">§ 01.b — Toolbox <span>// drag me</span></span>
+                    <span>my daily stack</span>
+                </div>
+                <canvas id="physics-canvas"></canvas>
+                <span class="ps-hint">// <em>grab</em> any tool. throw it. reset to rebuild.</span>
+                <button class="ps-reset" id="ps-reset" data-magnetic>↺ Reset</button>
+            </div>
+
+        </section>
+
+        <!-- ======================  HORIZONTAL SCROLL (WORK)  ==================== -->
+        <section class="horiz" id="work">
+            <div class="horiz-track" id="horiz-track">
+                <div class="horiz-intro">
+                    <div class="eyebrow">§ 02 — Selected work · scroll &rarr;</div>
+                    <h2>Selected work from a <em>fullstack</em> practice.</h2>
+                </div>
+
+                <!-- PROJECT 1 — KINETIC -->
+                <div class="horiz-panel">
+                    <div class="idx"><span>Project &mdash; 01</span><span>2025</span></div>
+                    <div class="visual" data-shader="liquid"><span class="v-label">Kinetic</span></div>
+                    <h3>Kinetic &mdash; data visualization for endurance athletes</h3>
+                    <div class="meta"><span>Lead Frontend · React · D3</span><span>Case study &rarr;</span></div>
+                </div>
+
+                <!-- PROJECT 2 — ECHO-STREAM -->
+                <div class="horiz-panel">
+                    <div class="idx"><span>Project &mdash; 02</span><span>2025</span></div>
+                    <div class="visual alt" data-shader="rgb"><span class="v-label">Echo-Stream</span></div>
+                    <h3>Echo-Stream &mdash; real-time monitoring for heavy-load systems</h3>
+                    <div class="meta"><span>Fullstack · Node.js · WebSockets</span><span>Case study &rarr;</span></div>
+                </div>
+
+                <!-- PROJECT 3 — APEX ARCHIVE -->
+                <div class="horiz-panel">
+                    <div class="idx"><span>Project &mdash; 03</span><span>2024</span></div>
+                    <div class="visual" data-shader="melt"><span class="v-label">Apex Archive</span></div>
+                    <h3>Apex Archive &mdash; e-commerce for high-end outdoor gear</h3>
+                    <div class="meta"><span>UI / UX &amp; React · Next.js</span><span>Case study &rarr;</span></div>
+                </div>
+
+                <!-- PROJECT 4 — MONOLITH OS -->
+                <div class="horiz-panel">
+                    <div class="idx"><span>Project &mdash; 04</span><span>2024</span></div>
+                    <div class="visual alt" data-shader="glitch"><span class="v-label">Monolith OS</span></div>
+                    <h3>Monolith OS &mdash; interface concept for deep-work environments</h3>
+                    <div class="meta"><span>Creative Tech · Concept</span><span>Case study &rarr;</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================  PLAY  ======================================== -->
+        <section class="play" id="play">
+            <div class="head">
+                <h2>The <em>Ultra</em> engine.</h2>
+                <p>§ 03 — Experiments / side projects / running ideas</p>
+            </div>
+
+            <!-- Kinetic hover typography -->
+            <div class="kinetic" id="kinetic" aria-label="Type that reacts">
+                PASTA&nbsp;&amp;&nbsp;MILES
+            </div>
+
+            <div class="play-grid">
+                <div class="cell" data-magnetic>
+                    <span class="num">→ EXP 01</span>
+                    <span class="title"><em>Training</em> tracker</span>
+                </div>
+                <div class="cell" data-magnetic>
+                    <span class="num">→ EXP 02</span>
+                    <span class="title">Recipe <em>vault</em></span>
+                </div>
+                <div class="cell" data-magnetic>
+                    <span class="num">→ EXP 03</span>
+                    <span class="title">Travel <em>map</em></span>
+                </div>
+                <div class="cell" data-magnetic>
+                    <span class="num">→ EXP 04</span>
+                    <span class="title"><em>Race-pace</em> calculator</span>
+                </div>
+                <div class="cell" data-magnetic>
+                    <span class="num">→ EXP 05</span>
+                    <span class="title">Matcha <em>timer</em></span>
+                </div>
+                <div class="cell" data-magnetic>
+                    <span class="num">→ EXP 06</span>
+                    <span class="title"><em>Typographic</em> clock</span>
+                </div>
+                <div class="cell" data-magnetic>
+                    <span class="num">→ EXP 07</span>
+                    <span class="title">CLI <em>playground</em></span>
+                </div>
+                <div class="cell" data-magnetic>
+                    <span class="num">→ EXP 08</span>
+                    <span class="title">Tiny <em>games</em></span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ======================  X-RAY / FLASHLIGHT SECTION  ================== -->
+    <section class="xray" id="xray" aria-label="Hidden message section">
+        <!-- BASE LAYER — the secret content, visible underneath -->
+        <div class="xr-base" id="xr-base">
+            <div class="xr-head">
+                <span>§ 03.b — Off the record</span>
+                <span>Move your cursor. <span class="x-mark">See what&rsquo;s underneath.</span></span>
+            </div>
+
+            <div class="xr-secret">
+                <p class="xr-bright">
+                    <em>Off the record:</em> fuelled by pasta &amp; miles. 🏃‍♂️🍝 Fullstack logic with an
+                    ultra&#8209;marathon mindset.
+                </p>
+                <div class="xr-meta">
+                    <span>01 / Pasta is fuel</span>
+                    <span>02 / Logic is compass</span>
+                    <span>03 / <em>Endurance is the edge</em></span>
+                </div>
+            </div>
+
+            <div class="xr-foot">
+                <span>// secret layer &mdash; hover to reveal</span>
+                <span>Ø <em>you found it</em></span>
+            </div>
+        </div>
+
+        <!-- MASK LAYER — solid black, with a circular hole cut out at cursor -->
+        <div class="xr-mask" id="xr-mask"></div>
+
+        <!-- flashlight ring visual -->
+        <div class="xr-ring" id="xr-ring"></div>
+    </section>
+
+    <!-- ======================  CONTACT / FOOTER  ============================ -->
+    <footer class="contact" id="contact">
+        <div class="eyebrow">§ 04 — Say hello / let's build something</div>
+        <h2 id="contact-h2">
+            Let&rsquo;s build<br />
+            <em>something</em> fast.
+        </h2>
+
+        <div class="contact-row">
+            <p class="left">
+                Drop a note about <em>timelines</em>, <em>ambitions</em>, <em>ideas worth running after</em>.
+                I reply within a day or two &mdash; between training sessions and deploys.
+            </p>
+            <div class="right">
+                <a href="mailto:vpavelka014@gmail.com" data-magnetic>vpavelka014@gmail.com &nearr;</a>
+                <a href="tel:+420733297329" data-magnetic>+420 733 297 329 &nearr;</a>
+                <a href="https://instagram.com/v._pavelka" target="_blank" rel="noopener" data-magnetic>Instagram /
+                    v._pavelka &nearr;</a>
+            </div>
+        </div>
+
+        <div class="runaway-wrap" id="runaway-wrap">
+            <span class="hint">// try to click the button</span>
+            <span class="caught">// caught. respect.</span>
+            <button id="runaway-btn">Send a message →</button>
+        </div>
+
+        <div class="foot-bottom">
+            <span>© 2026 Vojtěch Pavelka / All rights reserved</span>
+            <span><a href="#top" data-magnetic>Back to top ↑</a></span>
+            <span>Built by hand — pasta-powered.</span>
+        </div>
+    </footer>
+
+    <!-- ======================  JS  ========================================== -->
+    <script>
+        /* ===================================================================
+           SAFETY NET — comprehensive library validation + error handling
+        =================================================================== */
+
+        // Track errors for detailed reporting
+        const validationErrors = [];
+
+        window.addEventListener('error', (e) => {
+            console.error('[safety] Script Error:', e.message);
+            validationErrors.push(`Script Error: ${e.message}`);
+        });
+
+        // Preloader failsafe — hide after 6 seconds no matter what
+        setTimeout(() => {
+            const pl = document.getElementById('preloader');
+            if (pl) {
+                pl.style.display = 'none';
+                console.warn('[safety] Preloader force-hidden (6s timeout)');
+            }
+            document.body.style.overflow = '';
+        }, 6000);
+
+        /* ===================================================================
+           LIBRARY VALIDATION CHECKS
+        =================================================================== */
+        function validateLibraries() {
+            const libs = [
+                { name: 'GSAP', check: () => typeof gsap !== 'undefined' },
+                { name: 'ScrollTrigger (library)', check: () => typeof ScrollTrigger !== 'undefined' },
+                { name: 'Three.js', check: () => typeof THREE !== 'undefined' },
+                { name: 'Matter.js', check: () => typeof Matter !== 'undefined' }
+            ];
+
+            const missing = libs.filter(lib => !lib.check());
+
+            if (missing.length > 0) {
+                const msg = `Missing libraries: ${missing.map(l => l.name).join(', ')}`;
+                console.error('[validation]', msg);
+                validationErrors.push(msg);
+
+                const pl = document.getElementById('preloader');
+                if (pl) pl.style.display = 'none';
+
+                // Show error in console prominently
+                console.table({
+                    'Status': '❌ FAILED',
+                    'Missing': missing.map(l => l.name).join(', '),
+                    'Action': 'Check CDN links in <head>'
+                });
+
+                return false;
+            }
+
+            console.log('[validation] ✅ All critical libraries loaded successfully');
+            return true;
+        }
+
+        /* ===================================================================
+           DOM VALIDATION CHECKS
+        =================================================================== */
+        function validateDOM() {
+            const required = [
+                'preloader',
+                'cursor',
+                'cursor-ring',
+                'bg-canvas',
+                'hero-title',
+                'horiz-track',
+                'xr-mask',
+                'contact-h2',
+                'marquee-track'
+            ];
+
+            const missing = required.filter(id => !document.getElementById(id));
+
+            if (missing.length > 0) {
+                console.error('[validation] Missing DOM elements:', missing);
+                validationErrors.push(`Missing DOM: ${missing.join(', ')}`);
+                return false;
+            }
+
+            console.log('[validation] ✅ All required DOM elements present');
+            return true;
+        }
+
+        /* ===================================================================
+           RUN VALIDATION BEFORE ANYTHING ELSE
+        =================================================================== */
+        if (!validateLibraries()) {
+            throw new Error('[validation] Critical libraries missing. See console for details.');
+        }
+
+        if (!validateDOM()) {
+            console.warn('[validation] Some DOM elements missing - animations may fail');
+        }
+
+        /* ESC klávesa = nouzové zavření preloaderu */
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const pl = document.getElementById('preloader');
+                if (pl) pl.style.display = 'none';
+                console.log('[user] Preloader closed via ESC');
+            }
+        });
+
+        /* ===================================================================
+           0. GSAP register
+        =================================================================== */
+        try {
+            gsap.registerPlugin(ScrollTrigger);
+            console.log('[gsap] ScrollTrigger plugin registered successfully');
+        } catch (err) {
+            console.error('[gsap] Failed to register ScrollTrigger:', err);
+            validationErrors.push(`ScrollTrigger registration: ${err.message}`);
+        }
+
+        /* ===================================================================
+           0.b PRE-HIDE HERO — FOUC FIX
+           The curtains cover the screen during intro, but the hero content
+           must also be invisible UNDERNEATH them. Without this, the moment
+           introAnimations() runs gsap.from(), it flickers visible → hidden
+           → sliding up. Set instantly to hidden state so nothing is ever
+           briefly rendered at natural position.
+        =================================================================== */
+        gsap.set('.hero-title', { opacity: 0, y: 100 });
+        gsap.set('.hero-tag', { opacity: 0, y: 30 });
+        gsap.set('.hero-meta', { opacity: 0, y: 40 });
+        // Inner children also pre-hidden so the stagger .to() has a clean start
+        gsap.set('.hero-tag > *', { opacity: 0, y: 18 });
+        gsap.set('.hero-meta > div', { opacity: 0, y: 40 });
+
+        /* ===================================================================
+           1. CUSTOM MAGNETIC CURSOR
+        =================================================================== */
+        const cursor = document.getElementById('cursor');
+        const ring = document.getElementById('cursor-ring');
+        let mouse = { x: innerWidth / 2, y: innerHeight / 2 };
+        let ringPos = { x: mouse.x, y: mouse.y };
+
+        window.addEventListener('pointermove', e => {
+            mouse.x = e.clientX; mouse.y = e.clientY;
+            cursor.style.left = mouse.x + 'px';
+            cursor.style.top = mouse.y + 'px';
+        });
+        window.addEventListener('pointerdown', () => cursor.classList.add('is-down'));
+        window.addEventListener('pointerup', () => cursor.classList.remove('is-down'));
+
+        function tickCursor() {
+            ringPos.x += (mouse.x - ringPos.x) * 0.18;
+            ringPos.y += (mouse.y - ringPos.y) * 0.18;
+            ring.style.left = ringPos.x + 'px';
+            ring.style.top = ringPos.y + 'px';
+            requestAnimationFrame(tickCursor);
+        }
+        tickCursor();
+
+        // Magnetic hover for [data-magnetic] elements
+        document.querySelectorAll('[data-magnetic]').forEach(el => {
+            el.addEventListener('pointerenter', () => cursor.classList.add('is-hover'));
+            el.addEventListener('pointerleave', () => { cursor.classList.remove('is-hover'); gsap.to(el, { x: 0, y: 0, duration: .6, ease: 'elastic.out(1,.4)' }); });
+            el.addEventListener('pointermove', e => {
+                const r = el.getBoundingClientRect();
+                const dx = e.clientX - (r.left + r.width / 2);
+                const dy = e.clientY - (r.top + r.height / 2);
+                gsap.to(el, { x: dx * 0.25, y: dy * 0.35, duration: .5, ease: 'power3.out' });
+            });
+        });
+
+        /* ===================================================================
+           2. PRELOADER — count up + typography stretch
+        =================================================================== */
+        const preNum = document.getElementById('pre-num');
+        const prePct = document.getElementById('pre-pct');
+        const preBar = document.querySelector('#preloader .pre-bar i');
+        const preloader = document.getElementById('preloader');
+
+        const loadObj = { v: 0 };
+        const loadTl = gsap.timeline({
+            onComplete: revealSite
+        });
+
+        loadTl.to(loadObj, {
+            v: 100, duration: 2.8, ease: 'power2.inOut',
+            onUpdate() {
+                if (preNum && prePct && preBar) {
+                    const n = Math.round(loadObj.v);
+                    preNum.textContent = n;
+                    prePct.textContent = String(n).padStart(2, '0') + '%';
+                    preBar.style.width = n + '%';
+                    // kinetic stretch on the big number
+                    const stretch = 62.5 + (n / 100) * 62.5;      // width 62.5 → 125
+                    const weight = 200 + (n / 100) * 700;        // weight 200 → 900
+                    preNum.style.fontVariationSettings = `"opsz" 144, "SOFT" ${n}, "wght" ${weight}`;
+                    preNum.style.fontStretch = stretch + '%';
+                }
+            }
+        });
+
+        function revealSite() {
+            /* MASTERPIECE TIMELINE — fast, snappy, luxurious.
+               Three curtains open in deck-of-cards spread, each 0.75s with
+               0.07s stagger. Using expo.out for that luxurious "pulled
+               silk" feel — motion begins INSTANTLY and decelerates
+               gracefully. Total reveal under 1.4s end-to-end. */
+
+            try { startBgCanvas(); } catch (err) { console.warn('[bg]', err); }
+
+            gsap.set('.curtain-half', { xPercent: 0, force3D: true });
+            gsap.set('#curtain', { display: 'block', visibility: 'visible' });
+
+            const tl = gsap.timeline({
+                defaults: { ease: 'expo.out', force3D: true },
+                onComplete() {
+                    const pl = document.getElementById('preloader');
+                    const ct = document.getElementById('curtain');
+                    if (pl) pl.style.display = 'none';
+                    if (ct) ct.style.display = 'none';
+                }
+            });
+
+            // Preloader number fades out
+            tl.to('.pre-content', {
+                opacity: 0, y: -30, duration: 0.25, ease: 'power2.in'
+            }, 0);
+
+            // Preloader halves split (0.65s — snappier)
+            tl.to('.pre-left', { xPercent: -100, duration: 0.65 }, 0.1);
+            tl.to('.pre-right', { xPercent: 100, duration: 0.65 }, 0.1);
+
+            // THREE CURTAINS — luxurious deck-of-cards spread.
+            // • duration: 0.75s (snappier than 0.85)
+            // • stagger: 0.07s (tighter overlap)
+            // • ease: expo.out (starts instantly, decelerates elegantly)
+
+            const start = 0.35;
+            // Curtain-1 (deep green) — overlaps preloader split
+            tl.to('.curtain-1 .curtain-half.left', { xPercent: -100, duration: 0.75 }, start);
+            tl.to('.curtain-1 .curtain-half.right', { xPercent: 100, duration: 0.75 }, start);
+
+            // Curtain-2 (orange) — 0.07s after curtain-1 begins
+            tl.to('.curtain-2 .curtain-half.left', { xPercent: -100, duration: 0.75 }, '<0.07');
+            tl.to('.curtain-2 .curtain-half.right', { xPercent: 100, duration: 0.75 }, '<');
+
+            // Curtain-3 (final bg) — 0.07s after curtain-2 begins
+            tl.to('.curtain-3 .curtain-half.left', { xPercent: -100, duration: 0.75 }, '<0.07');
+            tl.to('.curtain-3 .curtain-half.right', { xPercent: 100, duration: 0.75 }, '<');
+
+            // Hero reveals as the final curtain clears (~1.24s mark)
+            tl.call(introAnimations, null, 1.15);
+        }
+
+        /* ===================================================================
+           3. HERO — split chars + stagger reveal
+        =================================================================== */
+        function splitChars(el) {
+            const words = el.querySelectorAll('.word');
+            words.forEach(w => {
+                const txt = w.textContent;
+                w.textContent = '';
+                [...txt].forEach(ch => {
+                    const s = document.createElement('span');
+                    s.className = 'char';
+                    s.textContent = ch === ' ' ? '\u00A0' : ch;
+                    w.appendChild(s);
+                });
+            });
+        }
+        splitChars(document.getElementById('hero-title'));
+
+        // Pre-hide individual chars so we can tween them TO visible later.
+        // This must happen AFTER splitChars creates the char spans.
+        gsap.set('.hero-title .char', { yPercent: 120, rotate: 8 });
+
+        function introAnimations() {
+            try {
+                // Reveal the containers first (they were hidden at script start
+                // with opacity:0, y:100 to prevent FOUC under the curtains).
+                gsap.to('.hero-title', {
+                    opacity: 1, y: 0,
+                    duration: 0.8, ease: 'expo.out'
+                });
+
+                // Then stagger the chars up into place.
+                gsap.to('.hero-title .char', {
+                    yPercent: 0,
+                    rotate: 0,
+                    duration: 1.1,
+                    ease: 'expo.out',
+                    stagger: { each: 0.018, from: 'start' }
+                });
+
+                // Tag + meta — use .to() from the pre-hidden state set at script top.
+                gsap.to('.hero-tag', {
+                    opacity: 1, y: 0,
+                    duration: 0.8, ease: 'expo.out', delay: 0.3
+                });
+                gsap.to('.hero-tag > *', {
+                    opacity: 1, y: 0,
+                    duration: 0.8, ease: 'expo.out', stagger: 0.08, delay: 0.35
+                });
+
+                gsap.to('.hero-meta', {
+                    opacity: 1, y: 0,
+                    duration: 0.9, ease: 'expo.out', delay: 0.5
+                });
+                gsap.to('.hero-meta > div', {
+                    opacity: 1, y: 0,
+                    duration: 1, ease: 'expo.out', stagger: 0.1, delay: 0.55
+                });
+            } catch (err) {
+                console.warn('[intro] Hero animation error:', err);
+            }
+
+            // bg canvas is already running (started in revealSite before curtains moved)
+            try {
+                buildScrollTriggers();
+            } catch (err) {
+                console.warn('[intro] buildScrollTriggers failed:', err);
+            }
+
+            try {
+                initShaderPanels();
+            } catch (err) {
+                console.warn('[intro] initShaderPanels failed:', err);
+            }
+
+            try {
+                initPhysicsPlayground();
+            } catch (err) {
+                console.warn('[intro] initPhysicsPlayground failed:', err);
+            }
+
+            try {
+                initXRay();
+            } catch (err) {
+                console.warn('[intro] initXRay failed:', err);
+            }
+        }
+
+        /* ===================================================================
+           4. SCROLL TRIGGERS — reveals + horizontal + parallax
+        =================================================================== */
+        function buildScrollTriggers() {
+            console.log('[buildScrollTriggers] Starting...');
+
+            /* --- About headline reveal (word stagger) --- */
+            const h2 = document.querySelector('.reveal-h2');
+            if (h2) {
+                try {
+                    // wrap each word in a span so we can stagger
+                    h2.innerHTML = h2.innerHTML.replace(/(\S+)/g, '<span class="rw" style="display:inline-block;overflow:hidden;padding-bottom:0.25em;vertical-align:top;"><span style="display:inline-block;transform:translateY(110%);padding-bottom:0.1em;">$1</span></span>');
+                    gsap.to('.reveal-h2 .rw > span', {
+                        y: '0%',
+                        duration: 1,
+                        ease: 'expo.out',
+                        stagger: .03,
+                        scrollTrigger: { trigger: h2, start: 'top 80%' }
+                    });
+                } catch (err) {
+                    console.warn('[buildScrollTriggers] h2 animation failed:', err);
+                }
+            }
+
+            /* --- about cards parallax --- */
+            try {
+                document.querySelectorAll('[data-parallax]').forEach(el => {
+                    const amt = parseFloat(el.dataset.parallax);
+                    gsap.to(el, {
+                        yPercent: amt * 40,
+                        ease: 'none',
+                        scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true }
+                    });
+                });
+            } catch (err) {
+                console.warn('[buildScrollTriggers] parallax failed:', err);
+            }
+
+            /* --- discipliny: staggered reveal zespoda --- */
+            try {
+                gsap.from('.disc', {
+                    y: 60,
+                    opacity: 0,
+                    duration: 1,
+                    ease: 'expo.out',
+                    stagger: 0.08,
+                    scrollTrigger: { trigger: '.disciplines', start: 'top 78%' }
+                });
+            } catch (err) {
+                console.warn('[buildScrollTriggers] disc animation failed:', err);
+            }
+
+            /* --- about-footer reveal --- */
+            try {
+                gsap.from('.about-quote', {
+                    y: 40, opacity: 0, duration: 1, ease: 'expo.out',
+                    scrollTrigger: { trigger: '.about-footer', start: 'top 85%' }
+                });
+                gsap.from('.about-stats dd', {
+                    y: 30, opacity: 0, duration: .8, ease: 'expo.out', stagger: 0.1,
+                    scrollTrigger: { trigger: '.about-stats', start: 'top 88%' }
+                });
+            } catch (err) {
+                console.warn('[buildScrollTriggers] footer animation failed:', err);
+            }
+
+            /* --- horizontal scroll --- */
+            try {
+                const track = document.getElementById('horiz-track');
+                const horiz = document.querySelector('.horiz');
+                if (track && horiz) {
+                    const totalWidth = track.scrollWidth;
+                    const distance = totalWidth - window.innerWidth;
+
+                    gsap.to(track, {
+                        x: -distance,
+                        ease: 'none',
+                        scrollTrigger: {
+                            trigger: horiz,
+                            pin: true,
+                            scrub: 1,
+                            start: 'top top',
+                            end: () => '+=' + distance,
+                            invalidateOnRefresh: true
+                        }
+                    });
+
+                    // subtle parallax on panel visuals — simplified to avoid ScrollTrigger issues
+                    document.querySelectorAll('.horiz-panel .visual').forEach((v, i) => {
+                        gsap.fromTo(v, { scale: 1.08 }, {
+                            scale: 1,
+                            ease: 'none',
+                            scrollTrigger: { trigger: v, start: 'top center', end: 'bottom center', scrub: 1 }
+                        });
+                    });
+                }
+            } catch (err) {
+                console.warn('[buildScrollTriggers] horizontal scroll failed:', err);
+            }
+
+            /* --- big contact h2 slide --- */
+            try {
+                const ch = document.getElementById('contact-h2');
+                if (ch) {
+                    const chWords = ch.querySelectorAll('em, br');
+                    gsap.from(ch, {
+                        yPercent: 30, opacity: 0, duration: 1.4, ease: 'power4.out',
+                        scrollTrigger: { trigger: ch, start: 'top 85%' }
+                    });
+                }
+            } catch (err) {
+                console.warn('[buildScrollTriggers] contact h2 failed:', err);
+            }
+
+            /* --- marquee infinite --- */
+            try {
+                gsap.to('#marquee-track', {
+                    xPercent: -33.33, duration: 22, ease: 'none', repeat: -1
+                });
+            } catch (err) {
+                console.warn('[buildScrollTriggers] marquee failed:', err);
+            }
+
+            /* --- SCROLL-VELOCITY DISTORTION ---
+               Faster the scroll, the more these headlines skew + scaleY stretch.
+               Snap back to 0 with an elastic bounce when user stops.   */
+            try {
+                installScrollVelocityDistortion();
+            } catch (err) {
+                console.warn('[buildScrollTriggers] scroll velocity distortion failed:', err);
+            }
+
+            console.log('[buildScrollTriggers] Completed');
+        }
+
+        /* ===================================================================
+           5.b SCROLL-VELOCITY TYPOGRAPHY DISTORTION
+           Uses gsap.quickTo() — GSAP's dedicated primitive for rapidly-firing
+           tweens. Per-target quickTo setter = 60fps locked, GPU-batched,
+           zero allocation per frame. No CSS transition fights.
+        =================================================================== */
+        function installScrollVelocityDistortion() {
+            const targets = [
+                ...document.querySelectorAll('.about-statement'),
+                ...document.querySelectorAll('.play h2'),
+                ...document.querySelectorAll('.contact h2'),
+                ...document.querySelectorAll('.horiz-intro h2'),
+                ...document.querySelectorAll('.disc-title')
+            ];
+            if (!targets.length) return;
+
+            // Defensive: strip any inline transition that may leak from CSS cascade
+            targets.forEach(t => {
+                t.style.transition = 'none';
+                t.style.willChange = 'transform';
+            });
+
+            // Build a quickTo setter per target for skewY AND scaleY.
+            const setters = targets.map(t => ({
+                skewY: gsap.quickTo(t, 'skewY', { duration: 0.35, ease: 'power3.out' }),
+                scaleY: gsap.quickTo(t, 'scaleY', { duration: 0.35, ease: 'power3.out' })
+            }));
+
+            const MAX_SKEW = 8;
+            const MAX_STRETCH = 0.18;
+
+            // 🔁 SNAP-BACK: when scroll goes idle, animate everything back to 0.
+            // We use a debounced delayedCall that fires 150ms after the last
+            // velocity update. Any subsequent scroll cancels & re-schedules it.
+            let snapCall = null;
+            const scheduleSnapBack = () => {
+                if (snapCall) snapCall.kill();
+                snapCall = gsap.delayedCall(0.15, () => {
+                    // Smooth glide-back tween for each target.
+                    targets.forEach(t => {
+                        gsap.to(t, {
+                            skewY: 0,
+                            scaleY: 1,
+                            duration: 0.55,
+                            ease: 'power2.out',
+                            overwrite: 'auto'
+                        });
+                    });
+                });
+            };
+
+            ScrollTrigger.create({
+                start: 0,
+                end: 'max',
+                onUpdate(self) {
+                    const v = self.getVelocity();
+
+                    // If velocity is effectively zero, don't overwrite the
+                    // snap-back tween that's easing us home.
+                    if (Math.abs(v) < 5) {
+                        scheduleSnapBack();
+                        return;
+                    }
+
+                    const norm = Math.max(-1, Math.min(1, v / 2800));
+                    const skew = norm * MAX_SKEW;
+                    const stretch = 1 + Math.abs(norm) * MAX_STRETCH;
+
+                    for (let i = 0; i < setters.length; i++) {
+                        setters[i].skewY(skew);
+                        setters[i].scaleY(stretch);
+                    }
+
+                    // Always (re)schedule snap-back — any new scroll cancels
+                    // the previous delayedCall and starts a fresh 150ms timer.
+                    scheduleSnapBack();
+                }
+            });
+        }
+
+        /* ===================================================================
+           5. THREE.JS — interactive particle field background
+        =================================================================== */
+        let scene, camera, renderer, points, pointsMat, clock, targetMouse = { x: 0, y: 0 }, curMouse = { x: 0, y: 0 };
+
+        function startBgCanvas() {
+            const canvas = document.getElementById('bg-canvas');
+            renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+            renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+            renderer.setSize(innerWidth, innerHeight);
+
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 100);
+            camera.position.z = 6;
+
+            // particle geometry — thousands of points on a 3D mesh with sinuous motion
+            const count = 3500;
+            const positions = new Float32Array(count * 3);
+            const seeds = new Float32Array(count);
+            for (let i = 0; i < count; i++) {
+                positions[i * 3 + 0] = (Math.random() - 0.5) * 18;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * 12;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 10;
+                seeds[i] = Math.random();
+            }
+            const geom = new THREE.BufferGeometry();
+            geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geom.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
+
+            pointsMat = new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+                uniforms: {
+                    uTime: { value: 0 },
+                    uMouse: { value: new THREE.Vector2() },
+                    uColorA: { value: new THREE.Color(0xff5a1f) },
+                    uColorB: { value: new THREE.Color(0xd9ff3b) },
+                    uColorC: { value: new THREE.Color(0xefece2) },
+                    uSize: { value: 1.0 * renderer.getPixelRatio() }
+                },
+                vertexShader: `
+      attribute float aSeed;
+      uniform float uTime;
+      uniform vec2  uMouse;
+      uniform float uSize;
+      varying float vSeed;
+      varying float vDist;
+      void main(){
+        vSeed = aSeed;
+        vec3 p = position;
+        float t = uTime * .4;
+        p.x += sin(t + aSeed * 12.0) * .6;
+        p.y += cos(t * 1.2 + aSeed * 9.0) * .5;
+        p.z += sin(t * .8 + aSeed * 6.0) * .4;
+
+        // mouse repel in world-ish space
+        vec2 m = uMouse * 6.0;
+        vec2 d = p.xy - m;
+        float dist = length(d);
+        vDist = dist;
+        float push = smoothstep(3.5, 0.0, dist);
+        p.xy += normalize(d + 0.0001) * push * 1.6;
+
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = uSize * (30.0 / -mv.z) * (0.6 + aSeed);
+      }
+    `,
+                fragmentShader: `
+      uniform vec3 uColorA;
+      uniform vec3 uColorB;
+      uniform vec3 uColorC;
+      varying float vSeed;
+      varying float vDist;
+      void main(){
+        vec2 c = gl_PointCoord - 0.5;
+        float a = smoothstep(0.5, 0.0, length(c));
+        vec3 col = mix(uColorC, uColorA, smoothstep(0.3, 0.0, vDist));
+        col = mix(col, uColorB, step(0.85, vSeed));
+        gl_FragColor = vec4(col, a * 0.55);
+      }
+    `
+            });
+
+            points = new THREE.Points(geom, pointsMat);
+            scene.add(points);
+
+            clock = new THREE.Clock();
+            window.addEventListener('pointermove', e => {
+                targetMouse.x = (e.clientX / innerWidth) * 2 - 1;
+                targetMouse.y = -((e.clientY / innerHeight) * 2 - 1);
+            });
+            window.addEventListener('resize', () => {
+                renderer.setSize(innerWidth, innerHeight);
+                camera.aspect = innerWidth / innerHeight;
+                camera.updateProjectionMatrix();
+            });
+
+            renderBg();
+        }
+        function renderBg() {
+            curMouse.x += (targetMouse.x - curMouse.x) * 0.06;
+            curMouse.y += (targetMouse.y - curMouse.y) * 0.06;
+            pointsMat.uniforms.uTime.value = clock.getElapsedTime();
+            pointsMat.uniforms.uMouse.value.set(curMouse.x, curMouse.y);
+            points.rotation.y = curMouse.x * 0.25;
+            points.rotation.x = curMouse.y * 0.15;
+            renderer.render(scene, camera);
+            requestAnimationFrame(renderBg);
+        }
+
+        /* Keep three colors in sync with CSS vars (so hacker mode recolors particles) */
+        function syncShaderColors() {
+            if (!pointsMat) return;
+            const style = getComputedStyle(document.documentElement);
+
+            const getRGB = name => {
+                const val = style.getPropertyValue(name).trim();
+                // val is like "#2a2f1f", parse directly
+                return new THREE.Color(val);
+            };
+
+            pointsMat.uniforms.uColorA.value = getRGB('--accent');
+            pointsMat.uniforms.uColorB.value = getRGB('--accent-2');
+            pointsMat.uniforms.uColorC.value = getRGB('--ink');
+            // also recolor project panel shaders
+            if (window._shaderPanels) {
+                window._shaderPanels.forEach(p => p.syncColors());
+            }
+        }
+
+        /* ===================================================================
+           5.c WEBGL SHADER PANELS — liquid / rgb / melt / glitch
+           Each project visual gets its own Three.js canvas.
+           On hover: uniform uHover ramps 0→1 and the shader distorts.
+        =================================================================== */
+        class ShaderPanel {
+            constructor(el, type) {
+                this.el = el;
+                this.type = type;
+                this.hover = 0;
+                this.targetHover = 0;
+                this.mouse = new THREE.Vector2(0.5, 0.5);
+                this.targetMouse = new THREE.Vector2(0.5, 0.5);
+                this.time = 0;
+                this.init();
+            }
+            init() {
+                const canvas = document.createElement('canvas');
+                this.el.insertBefore(canvas, this.el.firstChild);
+                this.canvas = canvas;
+
+                this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+                this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+
+                this.scene = new THREE.Scene();
+                this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+                const geom = new THREE.PlaneGeometry(2, 2);
+                const style = getComputedStyle(document.documentElement);
+                const col = name => new THREE.Color(style.getPropertyValue(name).trim());
+
+                this.uniforms = {
+                    uTime: { value: 0 },
+                    uHover: { value: 0 },
+                    uMouse: { value: new THREE.Vector2(0.5, 0.5) },
+                    uRes: { value: new THREE.Vector2(1, 1) },
+                    uColorA: { value: col('--accent') },
+                    uColorB: { value: col('--accent-2') },
+                    uColorC: { value: col('--bg-2') },
+                    uType: { value: this.typeIndex() }
+                };
+
+                this.material = new THREE.ShaderMaterial({
+                    uniforms: this.uniforms,
+                    vertexShader: `
+        varying vec2 vUv;
+        void main(){
+          vUv = uv;
+          gl_Position = vec4(position, 1.0);
+        }
+      `,
+                    fragmentShader: `
+        precision highp float;
+        varying vec2 vUv;
+        uniform float uTime;
+        uniform float uHover;
+        uniform vec2  uMouse;
+        uniform vec2  uRes;
+        uniform vec3  uColorA;
+        uniform vec3  uColorB;
+        uniform vec3  uColorC;
+        uniform int   uType;
+
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p){
+          vec2 i = floor(p), f = fract(p);
+          float a = hash(i);
+          float b = hash(i + vec2(1.0, 0.0));
+          float c = hash(i + vec2(0.0, 1.0));
+          float d = hash(i + vec2(1.0, 1.0));
+          vec2 u = f*f*(3.0-2.0*f);
+          return mix(a, b, u.x) + (c - a)*u.y*(1.0 - u.x) + (d - b)*u.x*u.y;
+        }
+        float fbm(vec2 p){
+          float v = 0.0, a = 0.5;
+          for (int i = 0; i < 5; i++){
+            v += a * noise(p);
+            p *= 2.0; a *= 0.5;
+          }
+          return v;
+        }
+
+        void main(){
+          vec2 uv = vUv;
+          vec2 center = uMouse;
+          float dist = distance(uv, center);
+          vec3 col = uColorC;
+
+          float base = fbm(uv * 3.0 + uTime * 0.05);
+          col = mix(uColorC, mix(uColorC, uColorA * 0.4, 0.5), base);
+
+          if (uType == 0){
+            // LIQUID
+            float ripple = sin(dist * 30.0 - uTime * 3.0) * 0.5 + 0.5;
+            vec2 warped = uv + (center - uv) * ripple * 0.15 * uHover;
+            float pattern = fbm(warped * 4.0 + uTime * 0.1);
+            col = mix(col, uColorA, pattern * uHover);
+            col = mix(col, uColorB, smoothstep(0.35, 0.0, dist) * uHover * 0.6);
+          }
+          else if (uType == 1){
+            // RGB SHIFT
+            vec2 dir = normalize(uv - center + 0.0001);
+            float amount = (1.0 - smoothstep(0.0, 0.8, dist)) * uHover * 0.08;
+            float rN = fbm(uv * 2.0 + dir * amount);
+            float gN = fbm(uv * 2.0);
+            float bN = fbm(uv * 2.0 - dir * amount);
+            col = mix(uColorC, vec3(rN, gN, bN), 0.55 + 0.45 * uHover);
+            col = mix(col, uColorA, rN * uHover * 0.5);
+            col = mix(col, uColorB, bN * uHover * 0.25);
+          }
+          else if (uType == 2){
+            // MELT
+            float melt = fbm(vec2(uv.x * 4.0, uv.y * 2.0 - uTime * 0.3));
+            vec2 mUv = uv;
+            mUv.y -= melt * 0.4 * uHover;
+            float pat = fbm(mUv * 5.0);
+            col = mix(col, uColorA, pat * uHover);
+            float drips = smoothstep(0.45, 0.5, fract(mUv.x * 10.0 + melt * 6.0)) * uHover;
+            col = mix(col, uColorB, drips * 0.4);
+          }
+          else {
+            // GLITCH
+            float blockY = floor(uv.y * 40.0 + uTime * 0.3) / 40.0;
+            float noiseAmt = hash(vec2(blockY, floor(uTime * 8.0)));
+            float slice = step(0.92, noiseAmt);
+            vec2 gUv = uv;
+            gUv.x += (noiseAmt - 0.5) * 0.2 * slice * uHover;
+
+            float r = fbm(gUv * 3.0 + vec2(0.03, 0.0) * uHover);
+            float g = fbm(gUv * 3.0);
+            float b = fbm(gUv * 3.0 - vec2(0.03, 0.0) * uHover);
+            col = mix(uColorC, vec3(r, g, b), 0.5 + 0.5 * uHover);
+            col = mix(col, uColorA, slice * uHover);
+            col *= 0.9 + 0.1 * sin(uv.y * uRes.y * 1.5);
+          }
+
+          float vig = smoothstep(1.0, 0.3, length(uv - 0.5));
+          col *= mix(0.75, 1.0, vig);
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+                });
+
+                this.mesh = new THREE.Mesh(geom, this.material);
+                this.scene.add(this.mesh);
+
+                this.resize();
+                this.bind();
+            }
+            typeIndex() {
+                return { liquid: 0, rgb: 1, melt: 2, glitch: 3 }[this.type] ?? 0;
+            }
+            syncColors() {
+                const style = getComputedStyle(document.documentElement);
+                const col = name => new THREE.Color(style.getPropertyValue(name).trim());
+                this.uniforms.uColorA.value = col('--accent');
+                this.uniforms.uColorB.value = col('--accent-2');
+                this.uniforms.uColorC.value = col('--bg-2');
+            }
+            bind() {
+                this.el.addEventListener('pointerenter', () => this.targetHover = 1);
+                this.el.addEventListener('pointerleave', () => this.targetHover = 0);
+                this.el.addEventListener('pointermove', e => {
+                    const r = this.el.getBoundingClientRect();
+                    this.targetMouse.x = (e.clientX - r.left) / r.width;
+                    this.targetMouse.y = 1 - (e.clientY - r.top) / r.height;
+                });
+            }
+            resize() {
+                const r = this.el.getBoundingClientRect();
+                if (r.width === 0 || r.height === 0) return;
+                this.renderer.setSize(r.width, r.height, false);
+                this.uniforms.uRes.value.set(r.width, r.height);
+            }
+            update(dt) {
+                this.time += dt;
+                this.uniforms.uTime.value = this.time;
+                this.hover += (this.targetHover - this.hover) * 0.08;
+                this.uniforms.uHover.value = this.hover;
+                this.mouse.x += (this.targetMouse.x - this.mouse.x) * 0.12;
+                this.mouse.y += (this.targetMouse.y - this.mouse.y) * 0.12;
+                this.uniforms.uMouse.value.copy(this.mouse);
+                this.renderer.render(this.scene, this.camera);
+            }
+        }
+
+        function initShaderPanels() {
+            const els = document.querySelectorAll('.horiz-panel .visual[data-shader]');
+            window._shaderPanels = [];
+            els.forEach(el => {
+                const p = new ShaderPanel(el, el.dataset.shader);
+                window._shaderPanels.push(p);
+            });
+            let last = performance.now();
+            function tick(now) {
+                const dt = (now - last) / 1000; last = now;
+                window._shaderPanels.forEach(p => p.update(dt));
+                requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+            window.addEventListener('resize', () => {
+                window._shaderPanels.forEach(p => p.resize());
+            });
+            // refresh after any layout change (fonts, ScrollTrigger)
+            setTimeout(() => window._shaderPanels.forEach(p => p.resize()), 500);
+        }
+
+        /* ===================================================================
+           6. KINETIC TYPE — chars respond to cursor
+        =================================================================== */
+        (function kineticInit() {
+            const el = document.getElementById('kinetic');
+            const text = el.textContent;
+            el.textContent = '';
+            [...text].forEach(ch => {
+                const s = document.createElement('span');
+                s.className = 'k-char';
+                s.textContent = ch === ' ' ? '\u00A0' : ch;
+                el.appendChild(s);
+            });
+            const chars = [...el.querySelectorAll('.k-char')];
+            window.addEventListener('pointermove', e => {
+                chars.forEach(c => {
+                    const r = c.getBoundingClientRect();
+                    const cx = r.left + r.width / 2;
+                    const cy = r.top + r.height / 2;
+                    const dx = e.clientX - cx;
+                    const dy = e.clientY - cy;
+                    const dist = Math.hypot(dx, dy);
+                    if (dist < 180) {
+                        const f = 1 - dist / 180;
+                        c.style.transform = `translate(${-dx * 0.15 * f}px, ${-dy * 0.25 * f}px) scale(${1 + f * 0.4})`;
+                        c.classList.add('warp');
+                    } else {
+                        c.style.transform = '';
+                        c.classList.remove('warp');
+                    }
+                });
+            });
+        })();
+
+        /* ===================================================================
+           7. RUNAWAY CONTACT BUTTON
+        =================================================================== */
+        (function runawayInit() {
+            const wrap = document.getElementById('runaway-wrap');
+            const btn = document.getElementById('runaway-btn');
+            let caught = false;
+            let escapes = 0;
+
+            function place(x, y) {
+                gsap.to(btn, { x, y, duration: .45, ease: 'power3.out' });
+            }
+            // center initially
+            const center = () => {
+                const r = wrap.getBoundingClientRect();
+                btn.style.left = (r.width / 2 - btn.offsetWidth / 2) + 'px';
+                btn.style.top = (r.height / 2 - btn.offsetHeight / 2) + 'px';
+            };
+            window.addEventListener('load', center);
+            window.addEventListener('resize', center);
+
+            wrap.addEventListener('pointermove', e => {
+                if (caught) return;
+                const wr = wrap.getBoundingClientRect();
+                const br = btn.getBoundingClientRect();
+                const bx = br.left + br.width / 2;
+                const by = br.top + br.height / 2;
+                const dx = e.clientX - bx;
+                const dy = e.clientY - by;
+                const d = Math.hypot(dx, dy);
+
+                if (d < 160) {
+                    // flee!
+                    const pad = 20;
+                    const maxX = wr.width - btn.offsetWidth - pad;
+                    const maxY = wr.height - btn.offsetHeight - pad;
+
+                    // pick the corner *opposite* the cursor's side — corners it eventually
+                    const relX = e.clientX - wr.left;
+                    const relY = e.clientY - wr.top;
+                    const goX = relX < wr.width / 2 ? maxX : pad;
+                    const goY = relY < wr.height / 2 ? maxY : pad;
+                    place(goX - (wr.width / 2 - btn.offsetWidth / 2), goY - (wr.height / 2 - btn.offsetHeight / 2));
+                    escapes++;
+                    // after 6 escapes, the button "gives up" slightly
+                    if (escapes > 6) {
+                        btn.textContent = 'okay, okay — click me';
+                    }
+                }
+            });
+
+            btn.addEventListener('click', e => {
+                e.preventDefault();
+                caught = true;
+                wrap.classList.add('caught');
+                gsap.to(btn, { scale: 1.15, duration: .25, yoyo: true, repeat: 1, ease: 'power2.inOut' });
+                btn.textContent = 'opening mail…';
+                setTimeout(() => window.location.href = 'mailto:vpavelka014@gmail.com', 600);
+            });
+        })();
+
+        /* ===================================================================
+           8. HACKER / TERMINAL MODE (easter egg)
+           — Triggered by the hero "Toggle_terminal" button OR the key sequence
+             type "hack" anywhere on the page.
+        =================================================================== */
+        function setMode(mode) {
+            if (mode === 'hacker') {
+                document.documentElement.setAttribute('data-mode', 'hacker');
+            } else {
+                document.documentElement.removeAttribute('data-mode');
+            }
+            // re-sync 3D colors to match new CSS variables
+            requestAnimationFrame(syncShaderColors);
+        }
+        document.getElementById('hacker-trigger').addEventListener('click', () => {
+            const isHacker = document.documentElement.getAttribute('data-mode') === 'hacker';
+            setMode(isHacker ? 'default' : 'hacker');
+        });
+        // keyboard combo: type "hack"
+        let buffer = '';
+        window.addEventListener('keydown', e => {
+            buffer = (buffer + e.key.toLowerCase()).slice(-4);
+            if (buffer === 'hack') setMode(document.documentElement.getAttribute('data-mode') === 'hacker' ? 'default' : 'hacker');
+        });
+
+        /* ===================================================================
+           9. CLOCK
+        =================================================================== */
+        (function clock() {
+            const el = document.getElementById('clock');
+            const tick = () => {
+                const d = new Date();
+                const pad = n => String(n).padStart(2, '0');
+                el.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+            };
+            tick(); setInterval(tick, 1000);
+        })();
+
+        /* ===================================================================
+           11. PHYSICS PLAYGROUND — Matter.js (fixed render pipeline)
+           Root cause of invisibility: manually sizing canvas buffer AND
+           setting pixelRatio caused Matter's coords to go to the wrong
+           pixel space. Fix: let Matter own the canvas buffer, no pixelRatio
+           fiddling, and reset the 2D context transform before drawing
+           stickers so Matter's internal state doesn't pollute ours.
+        =================================================================== */
+        function initPhysicsPlayground() {
+            console.log('[physics] init');
+
+            if (typeof Matter === 'undefined') {
+                console.warn('[physics] Matter.js missing');
+                return;
+            }
+
+            const stage = document.getElementById('physics-stage');
+            const canvas = document.getElementById('physics-canvas');
+            const resetBtn = document.getElementById('ps-reset');
+
+            if (!stage || !canvas) {
+                console.warn('[physics] DOM not found');
+                return;
+            }
+
+            // 🔒 Lock canvas to correct position / size — NO pixelRatio, NO manual buffer size.
+            //    Matter.Render will resize the canvas itself based on options.width/height.
+            canvas.style.position = 'absolute';
+            canvas.style.top = '0';
+            canvas.style.left = '0';
+            canvas.style.width = '100%';
+            canvas.style.height = '100%';
+            canvas.style.zIndex = '10';    // sit above stage ::before grid
+            canvas.style.display = 'block';
+            canvas.style.cursor = 'none';
+            canvas.style.pointerEvents = 'auto'; // MouseConstraint needs pointer events
+
+            const { Engine, Render, Runner, World, Composite, Bodies, Body,
+                Mouse, MouseConstraint, Events } = Matter;
+
+            const SKILLS = [
+                { t: 'Python', c: '#FF4500' },
+                { t: 'C++', c: '#efece2' },
+                { t: 'C#', c: '#d9ff3b' },
+                { t: 'JavaScript', c: '#FF4500' },
+                { t: 'React', c: '#efece2' },
+                { t: 'GSAP', c: '#d9ff3b' },
+                { t: 'Node.js', c: '#FF4500' },
+                { t: 'SQL', c: '#efece2' }
+            ];
+
+            let engine, render, runner, world, mouseConstraint;
+            let bodies = [];
+            let stageW = 0, stageH = 0;
+            let hasRun = false;
+
+            function measureStage() {
+                const r = stage.getBoundingClientRect();
+                stageW = Math.max(320, Math.floor(r.width));
+                stageH = Math.max(360, Math.floor(r.height));
+                console.log(`[physics] stage ${stageW}×${stageH}`);
+            }
+
+            function setupEngine() {
+                measureStage();
+
+                if (stageW < 50 || stageH < 50) {
+                    console.warn('[physics] stage not laid out yet — retrying');
+                    setTimeout(setupEngine, 200);
+                    return;
+                }
+
+                engine = Engine.create({ gravity: { x: 0, y: 1, scale: 0.0014 } });
+                world = engine.world;
+
+                // Matter.Render owns the canvas buffer. Do NOT pre-size it.
+                render = Render.create({
+                    canvas,
+                    engine,
+                    options: {
+                        width: stageW,
+                        height: stageH,
+                        wireframes: false,
+                        background: 'transparent',
+                        // NOTE: no pixelRatio — Matter defaults to 1, which keeps
+                        // world-space and canvas-space coordinates identical.
+                    }
+                });
+
+                addWalls();
+                spawnSkills();
+
+                // ── MouseConstraint — drag bodies with the real pointer ───────
+                // Bind mouse to the CANVAS element (not stage) because that's
+                // where Matter draws. Canvas must have pointer-events:auto.
+                const mouse = Mouse.create(canvas);
+                mouseConstraint = MouseConstraint.create(engine, {
+                    mouse,
+                    constraint: {
+                        stiffness: 0.25,
+                        damping: 0.1,
+                        render: { visible: false }
+                    }
+                });
+                World.add(world, mouseConstraint);
+                render.mouse = mouse;
+
+                // Stop native scroll-wheel propagation ONLY when scrolling
+                // inside the stage — keeps page scroll smooth otherwise.
+                mouse.element.removeEventListener('wheel', mouse.mousewheel);
+                mouse.element.removeEventListener('DOMMouseScroll', mouse.mousewheel);
+
+                // 🔓 STICKY-DRAG FIX: when user releases the mouse *outside* the
+                // canvas (dragged a pill to the edge), MouseConstraint never
+                // gets the mouseup event and keeps following the cursor.
+                // Listen on WINDOW and force-clear the constraint's held body.
+                const forceRelease = () => {
+                    if (mouseConstraint.body) {
+                        const held = mouseConstraint.body;
+                        // give it the throw velocity boost as if released normally
+                        Body.setVelocity(held, {
+                            x: held.velocity.x * 1.5,
+                            y: held.velocity.y * 1.5
+                        });
+                        Body.setAngularVelocity(held, held.angularVelocity * 1.5);
+                        mouseConstraint.constraint.bodyB = null;
+                        mouseConstraint.body = null;
+                        mouse.button = -1;  // reset Matter's internal button state
+                        document.getElementById('cursor')?.classList.remove('is-hover');
+                    }
+                };
+                window.addEventListener('pointerup', forceRelease);
+                window.addEventListener('pointercancel', forceRelease);
+                window.addEventListener('mouseleave', forceRelease);
+                window.addEventListener('blur', forceRelease);
+
+                Events.on(mouseConstraint, 'startdrag', () => {
+                    document.getElementById('cursor')?.classList.add('is-hover');
+                });
+                Events.on(mouseConstraint, 'enddrag', e => {
+                    const b = e.body;
+                    if (b?.plugin?.isSkill) {
+                        Body.setVelocity(b, { x: b.velocity.x * 1.5, y: b.velocity.y * 1.5 });
+                        Body.setAngularVelocity(b, b.angularVelocity * 1.5);
+                    }
+                    document.getElementById('cursor')?.classList.remove('is-hover');
+                });
+
+                // Sticker overlay draw pass — runs after Matter renders each frame.
+                Events.on(render, 'afterRender', drawStickers);
+
+                Render.run(render);
+                runner = Runner.create();
+                Runner.run(runner, engine);
+
+                console.log(`[physics] ✅ running — ${bodies.length} pills spawned`);
+            }
+
+            function addWalls() {
+                const T = 120;
+                const wallOpts = {
+                    isStatic: true,
+                    render: { visible: false }
+                };
+                World.add(world, [
+                    // Top wall (just above stage so blocks don't escape)
+                    Bodies.rectangle(stageW / 2, -T / 2, stageW * 3, T, wallOpts),
+                    // Bottom floor
+                    Bodies.rectangle(stageW / 2, stageH + T / 2, stageW * 3, T, wallOpts),
+                    // Left wall
+                    Bodies.rectangle(-T / 2, stageH / 2, T, stageH * 3, wallOpts),
+                    // Right wall
+                    Bodies.rectangle(stageW + T / 2, stageH / 2, T, stageH * 3, wallOpts)
+                ]);
+            }
+
+            function spawnSkills() {
+                // Remove existing skill bodies (but keep walls & mouse)
+                bodies.forEach(b => Composite.remove(world, b));
+                bodies = [];
+
+                const measureCtx = document.createElement('canvas').getContext('2d');
+
+                SKILLS.forEach((s, i) => {
+                    const fontSize = 24;
+                    measureCtx.font = `700 ${fontSize}px "Archivo", sans-serif`;
+                    const textW = measureCtx.measureText(s.t).width;
+                    const padX = 26, padY = 16;
+                    const bw = Math.round(textW + padX * 2);
+                    const bh = Math.round(fontSize + padY * 2);
+
+                    // 🎯 SPAWN INSIDE VISIBLE BOUNDS:
+                    // X: within canvas with padding for full pill width
+                    // Y: staggered top band INSIDE the canvas (not above it)
+                    //    so the user sees them fall from the visible top.
+                    const xMin = bw / 2 + 20;
+                    const xMax = stageW - bw / 2 - 20;
+                    const x = xMin + Math.random() * Math.max(1, xMax - xMin);
+                    const y = 40 + (i * 18);  // small vertical stagger WITHIN canvas
+
+                    const body = Bodies.rectangle(x, y, bw, bh, {
+                        chamfer: { radius: bh / 2 }, // full pill
+                        restitution: 0.55,
+                        friction: 0.04,
+                        frictionAir: 0.012,
+                        density: 0.0018,
+                        angle: (Math.random() - 0.5) * 0.4,
+                        render: {
+                            // Matter draws the fill — this is what shows if afterRender fails
+                            fillStyle: s.c,
+                            strokeStyle: '#000',
+                            lineWidth: 2
+                        }
+                    });
+
+                    body.plugin = {
+                        isSkill: true,
+                        label: s.t,
+                        bw, bh, fontSize,
+                        fill: s.c,
+                        textColor: s.c === '#efece2' ? '#1a1e13' : '#0f1409'
+                    };
+
+                    bodies.push(body);
+                    World.add(world, body);
+                });
+
+                console.log(`[physics] spawned ${bodies.length} pills`);
+            }
+
+            // ── Sticker draw pass ─────────────────────────────────────────────
+            // CRITICAL: reset the canvas transform first. Matter's renderer
+            // leaves the context in an unknown state; if we translate/rotate
+            // on top of its transform, our coords will be completely wrong.
+            function drawStickers() {
+                if (!render?.context) return;
+                const ctx = render.context;
+
+                // 🔴 FORCE CLEAN CONTEXT STATE — this is the key line.
+                ctx.setTransform(1, 0, 0, 1, 0, 0);  // identity matrix
+                ctx.globalAlpha = 1;
+                ctx.globalCompositeOperation = 'source-over';
+
+                bodies.forEach(b => {
+                    if (!b.plugin?.isSkill) return;
+
+                    const { label, bw, bh, fontSize, fill, textColor } = b.plugin;
+
+                    ctx.save();
+                    ctx.translate(b.position.x, b.position.y);
+                    ctx.rotate(b.angle);
+
+                    // 🎨 Pill fill — forced visible
+                    ctx.fillStyle = fill;
+                    ctx.globalAlpha = 1;
+                    ctx.strokeStyle = '#000';
+                    ctx.lineWidth = 2;
+
+                    // Pill path
+                    const r = bh / 2;
+                    const w = bw, h = bh;
+                    ctx.beginPath();
+                    ctx.moveTo(-w / 2 + r, -h / 2);
+                    ctx.lineTo(w / 2 - r, -h / 2);
+                    ctx.arc(w / 2 - r, 0, r, -Math.PI / 2, Math.PI / 2);
+                    ctx.lineTo(-w / 2 + r, h / 2);
+                    ctx.arc(-w / 2 + r, 0, r, Math.PI / 2, -Math.PI / 2);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Inner white highlight stripe
+                    ctx.beginPath();
+                    ctx.moveTo(-w / 2 + r + 4, -h / 2 + 3);
+                    ctx.lineTo(w / 2 - r - 4, -h / 2 + 3);
+                    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+
+                    // Label
+                    ctx.fillStyle = textColor;
+                    ctx.font = `700 ${fontSize}px "Archivo", sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(label, 0, 1);
+
+                    ctx.restore();
+                });
+            }
+
+            // ── Reset ────────────────────────────────────────────────────────
+            function resetWorld() {
+                if (!world) { setupEngine(); return; }
+                bodies.forEach(b => Composite.remove(world, b));
+                bodies = [];
+                spawnSkills();
+                console.log('[physics] reset → re-spawned');
+            }
+
+            // ── Init trigger ─────────────────────────────────────────────────
+            const trySetup = () => {
+                if (hasRun) return;
+                const r = stage.getBoundingClientRect();
+                if (r.width > 50 && r.height > 50) {
+                    hasRun = true;
+                    console.log('[physics] stage visible, setting up');
+                    requestAnimationFrame(() => requestAnimationFrame(setupEngine));
+                } else {
+                    setTimeout(trySetup, 200);
+                }
+            };
+
+            ScrollTrigger.create({
+                trigger: stage,
+                start: 'top 85%',
+                once: true,
+                onEnter: trySetup
+            });
+            // Fallback — trigger after 1.5s if ScrollTrigger hasn't fired
+            setTimeout(trySetup, 1500);
+
+            resetBtn?.addEventListener('click', e => {
+                e.preventDefault();
+                if (hasRun) resetWorld();
+            });
+
+            // ── Resize — rebuild cleanly ─────────────────────────────────────
+            let resizeTimer;
+            window.addEventListener('resize', () => {
+                if (!hasRun) return;
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(() => {
+                    if (render) Render.stop(render);
+                    if (runner) Runner.stop(runner);
+                    if (render) Events.off(render);
+                    if (world) World.clear(world, false);
+                    if (engine) Engine.clear(engine);
+                    bodies = [];
+                    setupEngine();
+                }, 250);
+            });
+
+            // ── Hacker mode recolour ─────────────────────────────────────────
+            const observer = new MutationObserver(() => {
+                if (!hasRun) return;
+                bodies.forEach(b => {
+                    if (!b.plugin) return;
+                    b.render.fillStyle = b.plugin.fill;
+                });
+            });
+            observer.observe(document.documentElement, {
+                attributes: true, attributeFilter: ['data-mode']
+            });
+        }
+
+
+        /* ===================================================================
+           12. X-RAY / FLASHLIGHT MASK
+           Cursor becomes a spotlight revealing vibrant hidden text.
+        =================================================================== */
+        function initXRay() {
+            const section = document.getElementById('xray');
+            const mask = document.getElementById('xr-mask');
+            const ring = document.getElementById('xr-ring');
+            if (!section || !mask) return;
+
+            const R_DEFAULT = 150;
+            const R_CLICK = 260;
+
+            // target values (where we want to be) — start at center of section
+            const rect = section.getBoundingClientRect();
+            let tx = rect.width / 2, ty = rect.height / 2, tr = R_DEFAULT;
+            // current eased values
+            let cx = -500, cy = -500, cr = 0;
+            let inside = false;
+
+            const mainCursor = document.getElementById('cursor');
+            const mainRing = document.getElementById('cursor-ring');
+
+            section.addEventListener('pointerenter', () => {
+                inside = true;
+                tr = R_DEFAULT;
+                // hide main cursor — the flashlight is the cursor in here
+                if (mainCursor) mainCursor.style.opacity = '0';
+                if (mainRing) mainRing.style.opacity = '0';
+                if (ring) ring.style.opacity = '1';
+            });
+            section.addEventListener('pointerleave', () => {
+                inside = false;
+                tr = 0;
+                if (mainCursor) mainCursor.style.opacity = '';
+                if (mainRing) mainRing.style.opacity = '';
+                if (ring) ring.style.opacity = '0';
+            });
+
+            // mousemove RESTRICTED to this section (per spec)
+            section.addEventListener('mousemove', e => {
+                const r = section.getBoundingClientRect();
+                tx = e.clientX - r.left;
+                ty = e.clientY - r.top;
+            });
+            section.addEventListener('pointerdown', () => { if (inside) tr = R_CLICK; });
+            section.addEventListener('pointerup', () => { if (inside) tr = R_DEFAULT; });
+
+            function loop() {
+                // ease toward target
+                cx += (tx - cx) * 0.22;
+                cy += (ty - cy) * 0.22;
+                cr += (tr - cr) * 0.15;
+
+                // write as CSS custom properties (--x, --y, --r) — consumed by the mask-image
+                mask.style.setProperty('--x', cx.toFixed(1) + 'px');
+                mask.style.setProperty('--y', cy.toFixed(1) + 'px');
+                mask.style.setProperty('--r', cr.toFixed(1) + 'px');
+
+                // ring visual
+                if (ring) {
+                    ring.style.left = cx.toFixed(1) + 'px';
+                    ring.style.top = cy.toFixed(1) + 'px';
+                    const d = (cr * 2.15).toFixed(1);
+                    ring.style.width = d + 'px';
+                    ring.style.height = d + 'px';
+                }
+
+                requestAnimationFrame(loop);
+            }
+            requestAnimationFrame(loop);
+        }
+
+        /* ===================================================================
+           10. KILL LAG — smooth refresh of ScrollTrigger on font load
+        =================================================================== */
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => ScrollTrigger.refresh());
+        }
+    </script>
+
+</body>
+
+</html>
